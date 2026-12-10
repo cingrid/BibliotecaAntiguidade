@@ -527,7 +527,7 @@ function abrirCorte(src, k, novo) {
   });
   setTimeout(() => ov.querySelector('[data-c="ok"]').focus(), 30);
 }
-function keepPf() { const D = V.draftPf; if (!D) return; [["nome", "pf-nome"], ["usuario", "pf-usuario"], ["bio", "pf-bio"]].forEach(([k, id]) => { const el = $("#" + id); if (el) D[k] = el.value; }); }
+function keepPf() { if (!V.draftPf) V.draftPf = { ...perfil() }; const D = V.draftPf; [["nome", "pf-nome"], ["usuario", "pf-usuario"], ["bio", "pf-bio"]].forEach(([k, id]) => { const el = $("#" + id); if (el) D[k] = el.value; }); }
 
 /* ---------- projetos: novo e editar ---------- */
 function projetoForm(pid) {
@@ -544,7 +544,7 @@ function projetoForm(pid) {
   <button class="btn wide" style="min-height:56px;font-size:17px" data-a="saveprojeto">${pid ? "Salvar projeto" : "Criar projeto"}</button>
   ${pid && !p0.fixo ? `<button class="btn danger wide" data-a="apagaprojeto" data-id="${esc(pid)}">Apagar projeto</button><p class="small muted" style="margin:0;text-align:center">Os livros continuam salvos e passam a ficar sem projeto.</p>` : ""}</div></div>`;
 }
-const keepPj = () => { const D = V.draftPj; if (!D) return; const n = $("#pj-nome"), s = $("#pj-sub"); if (n) D.nome = n.value; if (s) D.sub = s.value; };
+const keepPj = () => { if (!V.draftPj) projetoForm(V.route[0] === "projeto-editar" ? V.route[1] : ""); const D = V.draftPj; if (!D) return; const n = $("#pj-nome"), s = $("#pj-sub"); if (n) D.nome = n.value; if (s) D.sub = s.value; };
 
 /* ---------- configurações ---------- */
 function configView() {
