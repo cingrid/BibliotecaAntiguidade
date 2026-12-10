@@ -11,7 +11,10 @@ Feito para o celular primeiro, com layout próprio para o computador (menu later
 ├── app.js                ← o app inteiro (telas, navegação, busca de capas)
 ├── catalog.json          ← catálogo fixo da Antiguidade: livros e trilhas
 ├── projetos.json         ← os projetos fixos e os livros que aparecem em mais de um projeto
-├── api/dados.js          ← lê e grava os dados pessoais no Upstash Redis; confere a senha
+├── api/_auth.js          ← sessão (token assinado), limite de tentativas, cliente do Redis
+├── api/sessao.js         ← recebe a senha uma vez e devolve o token; "sair de todos os aparelhos"
+├── api/dados.js          ← lê e grava os dados pessoais no Upstash Redis; exige o token
+├── sw.js                 ← service worker: abre o app sem internet
 ├── vercel.json           ← cabeçalhos de segurança (CSP, HSTS, etc.)
 ├── manifest.webmanifest  ← instalar como app no celular
 ├── icons/                ← ícone com o retrato (favicon, iPhone, Android)
@@ -28,18 +31,26 @@ Feito para o celular primeiro, com layout próprio para o computador (menu later
 | `ba:projetos` | projetos criados ou editados no app |
 | `ba:trilhas` | trilhas criadas no app |
 | `ba:perfil` | nome, usuário, bio, meta do ano, foto e capa (já reduzidas) |
-| `ba:rl:*` | contador de senhas erradas por IP (expira em 15 min) |
+| `ba:rl:*` | contador de senhas ou tokens errados por IP (expira em 15 min) |
+| `ba:sessver` | versão das sessões; aumenta em "Sair de todos os aparelhos" e invalida todos os tokens |
 
 As chaves `ba:est`, `ba:notas` e `ba:extras` são as mesmas da versão anterior: nada foi migrado nem apagado.
 
 ## Segurança
 
 - Senha única na variável `APP_PASSWORD` (Vercel). Comparação em tempo constante.
-- Depois de 8 senhas erradas em 15 minutos, o IP fica bloqueado até a janela acabar.
+- A senha só é enviada uma vez, para `/api/sessao`. O servidor devolve um token assinado com HMAC-SHA256, válido por 30 dias e renovado sozinho quando faltam menos de 15. O aparelho guarda só o token (`pk-sess`), nunca a senha.
+- A chave da assinatura vem de `APP_PASSWORD` + `ba:sessver` (+ `SESSION_SECRET`, se existir). Trocar a senha na Vercel ou tocar em "Sair de todos os aparelhos" invalida todos os tokens.
+- Depois de 8 senhas ou tokens errados em 15 minutos, o IP fica bloqueado até a janela acabar.
 - A API aceita só as coleções listadas, ids `[\w.-]{1,80}` e valores de até 20 KB (perfil: 700 KB, imagens só em data URL JPEG/PNG/WebP).
 - `Content-Security-Policy` só permite scripts do próprio site e o leitor de código de barras (jsDelivr, com hash de integridade SRI); o app não usa script embutido nem `innerHTML` com texto externo sem escapar.
 - Capas externas só entram se forem `https://`.
 - `noindex`: o site não aparece em buscadores.
+
+## Sem internet
+
+- `sw.js` guarda a casca do app e o catálogo. Com internet, busca sempre a versão nova; sem internet, usa a última cópia. Os dados pessoais (`/api/`) nunca passam por esse cache.
+- Os dados ficam em `pk-cache` no aparelho. Cada mudança entra na fila `pk-fila` e é enviada quando a internet volta (evento `online`, ao voltar para o app e a cada 30 s).
 
 ## Variáveis na Vercel
 

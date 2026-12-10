@@ -17,6 +17,7 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { ret
 
 /* ---------- ícones ---------- */
 const UI = {
+  check: "M5 12l5 5 9-10", grafico: "M4 20h16M7 16v-4M12 16V7M17 16v-7",
   inicio: "M4 20V10l8-6 8 6v10h-5v-6H9v6z", buscar: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", add: "M12 5v14M5 12h14",
   notas: "M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6", perfil: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6",
   compras: "M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7", x: "M6 6l12 12M18 6L6 18",
@@ -40,7 +41,7 @@ const logo = (size, bg = "#6D3DF2", ink = "#FFFFFF", lips = "#C9F05C") => `<svg 
 
 /* ---------- estado ---------- */
 const API = "/api/dados";
-let CAT = [], TRILHAS0 = [], PROJ0 = [], PASS = "", syncMsg = "";
+let CAT = [], TRILHAS0 = [], PROJ0 = [], TOKEN = "", syncMsg = "";
 const S = { est: {}, notas: {}, extras: {}, projetos: {}, trilhas: {}, perfil: {} };
 const V = { auth: false, route: ["inicio"], q: {}, st: "", sort: "ord", tipo: {}, ptab: {}, nt: "", ntype: "citacao", err: "", showpw: false, comprasTab: "quero", buscaTipo: "tudo" };
 const PREF = { tema: ls.get("pk-tema") || "auto", capas: ls.get("pk-capas") !== "0" };
@@ -76,32 +77,69 @@ const trilha = id => trilhas().find(t => t.id === id);
 const corDe = b => { const p = proj(projsOf(b)[0]); return p ? p.cor : "#5E5873"; };
 const capaDe = b => safeUrl((S.est[b.id] || {}).capa || b.capa);
 const contar = L => { const c = { Lido: 0, Lendo: 0, Tenho: 0, Quero: 0, Tem: 0 }; L.forEach(b => { const s = stOf(b); if (s in c) c[s]++; if (temOf(b)) c.Tem++; }); return c; };
+const semLer = () => all().filter(b => temOf(b) && stOf(b) !== "Lido").sort((a, b) => (stOf(a) === "Lendo" ? 0 : 1) - (stOf(b) === "Lendo" ? 0 : 1) || a.ti.localeCompare(b.ti, "pt"));
+const lidosSemTenho = () => all().filter(b => stOf(b) === "Lido" && !temOf(b)).sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
 const lidosAno = () => all().filter(b => stOf(b) === "Lido" && String((S.est[b.id] || {}).fim || "").startsWith(ANO));
 const perfil = () => Object.assign({ nome: "Ingrid", usuario: "", bio: "", meta: 0, mostrarMeta: true }, S.perfil.me || {});
 
 /* ---------- servidor ---------- */
-async function api(method, body) {
-  const r = await fetch(API, { method, headers: { "content-type": "application/json", "x-app-password": PASS }, body: body ? JSON.stringify(body) : undefined });
+/* Sessão: a senha só é enviada uma vez para /api/sessao, que devolve um token assinado (30 dias).
+   O aparelho guarda só o token em pk-sess. */
+const SESS = "/api/sessao";
+function guardaToken(t) { if (t && typeof t.token === "string") { TOKEN = t.token; ls.set("pk-sess", JSON.stringify({ token: t.token, exp: t.exp })); } }
+function lerSessao() { try { const o = JSON.parse(ls.get("pk-sess") || "null"); return o && typeof o.token === "string" && (!o.exp || o.exp * 1000 > Date.now()) ? o.token : ""; } catch (e) { return ""; } }
+async function abrirSessao(senha) {
+  const r = await fetch(SESS, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ senha }) });
+  if (!r.ok) { const e = new Error("http"); e.code = r.status; throw e; }
+  guardaToken(await r.json());
+}
+async function api(method, body, url = API) {
+  const r = await fetch(url, { method, headers: { "content-type": "application/json", authorization: "Bearer " + TOKEN }, body: body ? JSON.stringify(body) : undefined });
   if (!r.ok) { const e = new Error("http"); e.code = r.status; throw e; }
   return r.json();
 }
 const cache = () => ls.set("pk-cache", JSON.stringify(S));
+
+/* Fila de mudanças: cada gravação entra em pk-fila (no aparelho) e é enviada quando houver internet.
+   Se a mesma coisa mudar de novo antes do envio, vale só a última versão. */
+let FILA = {}; try { FILA = JSON.parse(ls.get("pk-fila") || "{}") || {}; } catch (e) { FILA = {}; }
+const salvaFila = () => ls.set("pk-fila", JSON.stringify(FILA));
+const pendentes = () => Object.keys(FILA).length;
+function aplicaFila() { for (const k in FILA) { const { coll, id, value } = FILA[k]; if (!S[coll]) continue; if (value === null) delete S[coll][id]; else { S[coll][id] = value; if (coll !== "est" && coll !== "perfil" && value && typeof value === "object") value.id = id; } } }
+let enviando = false, tentaDeNovo;
+async function enviaFila() {
+  if (enviando || !TOKEN || !V.auth) return;
+  enviando = true; clearTimeout(tentaDeNovo);
+  try {
+    for (const k of Object.keys(FILA)) {
+      const item = FILA[k], json = JSON.stringify(item.value);
+      try { await api("POST", { coll: item.coll, id: item.id, value: item.value }); }
+      catch (e) {
+        if (e.code === 401) { enviando = false; return sessaoTerminou(); }
+        if (e.code === 400 || e.code === 413) { delete FILA[k]; salvaFila(); toast("Uma mudança foi recusada pelo servidor (grande demais ou inválida)"); continue; }
+        syncMsg = "offline"; render(); tentaDeNovo = setTimeout(enviaFila, 30000); return;
+      }
+      if (FILA[k] && JSON.stringify(FILA[k].value) === json) { delete FILA[k]; salvaFila(); }
+    }
+    if (syncMsg) { syncMsg = ""; render(); }
+  } finally { enviando = false; }
+  if (pendentes()) enviaFila();
+}
+addEventListener("online", () => enviaFila());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && pendentes()) enviaFila(); });
+
 async function pull() {
   const d = await api("GET");
+  if (d._sessao) guardaToken(d._sessao);
   Object.keys(S).forEach(k => { S[k] = d[k] || {}; for (const id in S[k]) if (S[k][id] && typeof S[k][id] === "object" && k !== "est" && k !== "perfil") S[k][id].id = id; });
-  syncMsg = ""; cache(); render();
-}
-const chains = {};
-function queue(k, fn) {
-  chains[k] = (chains[k] || Promise.resolve()).then(fn).then(() => { if (syncMsg) { syncMsg = ""; render(); } }).catch(e => {
-    if (e.code === 401) return logout("Sua senha mudou. Entre de novo.");
-    syncMsg = "offline"; toast("Não foi salvo. Confira a internet."); render();
-  });
+  aplicaFila();
+  syncMsg = pendentes() ? "offline" : ""; cache(); render();
+  if (pendentes()) enviaFila();
 }
 function put(coll, id, obj) {
   if (obj === null) delete S[coll][id]; else S[coll][id] = obj;
-  cache(); render();
-  queue(coll + "/" + id, () => api("POST", { coll, id, value: obj }));
+  FILA[coll + "/" + id] = { coll, id, value: obj === null ? null : obj }; salvaFila();
+  cache(); render(); enviaFila();
 }
 const setEst = (id, patch) => put("est", id, Object.assign({}, S.est[id] || {}, patch));
 
@@ -110,7 +148,7 @@ function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/");
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
 addEventListener("hashchange", () => { stopScan(); readHash(); render(); scrollTo(0, 0); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
-const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "perfil", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio" };
+const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "perfil", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", "marcar-tenho": "perfil" };
 
 let toastT;
 function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
@@ -132,7 +170,7 @@ function ring(lidos, total, size, cor, track, txt) {
 function top(title, opts = {}) {
   return `<div class="page-top">${opts.back ? `<div class="row" style="margin-bottom:12px"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${opts.backLabel ? `<span class="muted small" style="font-weight:600">${esc(opts.backLabel)}</span>` : ""}</div>` : ""}<div class="between"><h1 class="disp" style="font-size:${opts.size || 40}px">${esc(title)}</h1>${opts.right || ""}</div>${opts.sub ? `<p class="muted" style="margin:8px 0 0">${esc(opts.sub)}</p>` : ""}${syncMsg ? offline() : ""}</div>`;
 }
-const offline = () => `<div class="offline" role="status"><span style="width:32px;height:32px;border-radius:16px;background:#E0527E;display:flex;align-items:center;justify-content:center;flex:none;color:#fff">${svg(UI.wifi, "i")}</span><span style="flex:1;font-size:14px"><b>Sem conexão</b><span>Sua última mudança fica guardada neste aparelho. Tente de novo quando a internet voltar.</span></span></div>`;
+const offline = () => `<div class="offline" role="status"><span style="width:32px;height:32px;border-radius:16px;background:#E0527E;display:flex;align-items:center;justify-content:center;flex:none;color:#fff">${svg(UI.wifi, "i")}</span><span style="flex:1;font-size:14px"><b>Sem conexão</b><span>${pendentes() ? plural(pendentes(), "mudança guardada", "mudanças guardadas") + " neste aparelho. Vão ser enviadas sozinhas quando a internet voltar." : "Mostrando a última cópia guardada neste aparelho."}</span></span></div>`;
 const formBar = (title, saveAction, saveLabel = "Salvar") => `<div class="page-top between narrow" style="padding-bottom:6px"><button class="link" data-a="back" style="color:var(--mut)">Cancelar</button><b style="font-size:16px">${esc(title)}</b><button class="link" data-a="${saveAction}">${esc(saveLabel)}</button></div>`;
 
 /* ---------- login ---------- */
@@ -146,15 +184,18 @@ function loginView() {
   <button class="btn wide" id="lg-go" type="submit" style="min-height:56px;font-size:17px">Entrar</button></form></section>`;
 }
 async function login(p) {
-  PASS = p; V.err = "";
+  V.err = "";
   const btn = $("#lg-go"); if (btn) { btn.disabled = true; btn.textContent = "Entrando…"; }
-  try { await pull(); ls.set("pk-pass", p); V.auth = true; render(); toast("Bem-vinda de volta"); }
+  try { await abrirSessao(p); V.auth = true; await pull(); render(); toast("Bem-vinda de volta"); }
   catch (e) {
-    PASS = ""; V.err = e.code === 401 ? "Senha incorreta." : e.code === 429 ? "Muitas tentativas. Espere 15 minutos." : e.code === 500 ? "O servidor não está configurado." : "Não consegui falar com o servidor. Confira a internet.";
+    TOKEN = ""; V.auth = false; ls.del("pk-sess");
+    V.err = e.code === 401 ? "Senha incorreta." : e.code === 429 ? "Muitas tentativas. Espere 15 minutos." : e.code === 500 ? "O servidor não está configurado." : "Não consegui falar com o servidor. Confira a internet.";
     render(); setTimeout(() => $("#lg-pw") && $("#lg-pw").focus(), 30);
   }
 }
-function logout(msg) { PASS = ""; ls.del("pk-pass"); ls.del("pk-cache"); Object.keys(S).forEach(k => S[k] = {}); V.auth = false; V.err = msg || ""; render(); }
+/* sessão venceu ou foi encerrada: as mudanças não enviadas continuam guardadas para depois do novo login */
+function sessaoTerminou() { TOKEN = ""; ls.del("pk-sess"); V.auth = false; V.err = pendentes() ? "Sua sessão terminou. Entre de novo para enviar as mudanças guardadas." : "Sua sessão terminou. Entre de novo."; render(); }
+function logout(msg) { TOKEN = ""; ["pk-sess", "pk-pass", "ba-pass", "pk-cache", "pk-fila"].forEach(ls.del); FILA = {}; Object.keys(S).forEach(k => S[k] = {}); V.auth = false; V.err = msg || ""; render(); }
 
 /* ---------- início ---------- */
 function projCard(p) {
@@ -398,22 +439,37 @@ function buscaAddRes(d) {
   const res = d.res || [];
   return (loc.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Já na sua biblioteca</p>${loc.map(b => `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span>${pills(b)}</button>`).join("")}</div>` : "")
     + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para preencher</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span>${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span></button>`).join("")}</div>`
-      : d.res && !d.busy ? `<p class="muted small" style="margin:10px 0 0">Nada encontrado nas bases. Tente outro termo ou preencha à mão.</p>` : "");
+      : d.res && !d.busy ? `<p class="muted small" style="margin:10px 0 0">${d.falhou ? "As bases de livros não responderam. Confira a internet e tente de novo." : "Nada encontrado nas bases. Tente o título com a autoria (ex.: “Eros Anne Carson”) ou preencha à mão."}</p>` : "");
 }
 async function buscaLivros(q) {
   q = String(q || "").trim().slice(0, 120);
   if (q.length < 2) return toast("Digite pelo menos 2 letras");
   const nq = norm(q);
   ADD.q = q; ADD.busy = true; ADD.loc = all().filter(b => norm(`${b.ti} ${b.au}`).includes(nq)).slice(0, 5).map(b => b.id); render();
-  const out = [], seen = new Set();
-  const addR = r => { if (!r.ti) return; const k = norm(r.ti + "|" + (r.au || "")); if (seen.has(k)) return; seen.add(k); out.push(r); };
+  /* Busca em 3 consultas do Google Books (geral, só no título, só em português) e 2 da Open Library,
+     junta tudo, remove repetidos e ordena por relevância: título igual > título começando com o termo >
+     título contendo o termo > autoria contendo o termo; edição em português e com capa sobem. */
+  const out = [], seen = new Map(), palavras = nq.split(/\s+/).filter(Boolean);
+  let ord = 0, falhas = 0;
+  const addR = r => {
+    if (!r.ti) return; const k = norm(r.ti + "|" + (r.au || "").split(",")[0]);
+    const nt = norm(r.ti), na = norm(r.au || "");
+    let sc = 0;
+    if (nt === nq || nt.split(":")[0].trim() === nq) sc += 60; else if (nt.startsWith(nq)) sc += 40; else if (palavras.every(w => nt.includes(w))) sc += 25;
+    if (palavras.every(w => na.includes(w))) sc += 30; else if (palavras.some(w => w.length > 2 && na.includes(w))) sc += 8;
+    if (r.pt) sc += 14; if (r.capa) sc += 6; if (r.au) sc += 3; if (r.isbn) sc += 2;
+    sc -= (ord++) * 0.05;
+    const old = seen.get(k);
+    if (old) { old.sc = Math.max(old.sc, sc) + 2; if (!old.capa && r.capa) old.capa = r.capa; if (!old.isbn && r.isbn) old.isbn = r.isbn; if (!old.ed && r.ed) old.ed = r.ed; return; }
+    r.sc = sc; seen.set(k, r); out.push(r);
+  };
   const isbn13 = ids => ((ids || []).find(x => x.type === "ISBN_13") || {}).identifier || "";
-  await Promise.all([
-    fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12&printType=books`).then(r => r.ok ? r.json() : {}).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "" }); })).catch(() => {}),
-    fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=title,author_name,publisher,first_publish_year,cover_i,isbn`).then(r => r.ok ? r.json() : {}).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg` : "", isbn: ((v.isbn || []).find(isIsbn) || "") }))).catch(() => {})
-  ]);
+  const g = extra => fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(extra.q)}&maxResults=20&printType=books&orderBy=relevance${extra.pt ? "&langRestrict=pt" : ""}`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "", pt: v.language === "pt" }); })).catch(() => { falhas++; });
+  const ol = par => fetch(`https://openlibrary.org/search.json?${par}=${encodeURIComponent(q)}&limit=15&fields=title,author_name,publisher,first_publish_year,cover_i,isbn,language`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg` : "", isbn: ((v.isbn || []).find(isIsbn) || ""), pt: (v.language || []).includes("por") }))).catch(() => { falhas++; });
+  await Promise.all([g({ q }), g({ q: "intitle:" + q }), g({ q, pt: 1 }), ol("q"), ol("title")]);
   if (V.route[0] !== "adicionar") return;
-  ADD.busy = false; ADD.res = out.slice(0, 15); render();
+  out.sort((x, y) => y.sc - x.sc);
+  ADD.busy = false; ADD.res = out.slice(0, 20); ADD.falhou = !out.length && falhas >= 5; render();
 }
 function keepDraft() { [["ti", "a-ti"], ["au", "a-au"], ["ed", "a-ed"], ["isbn", "a-isbn"], ["cat", "a-cat"], ["q", "a-q"]].forEach(([k, id]) => { const el = $("#" + id); if (el) ADD[k] = el.value; }); }
 const loadZXing = () => zxingP || (zxingP = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"; sc.integrity = "sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB"; sc.crossOrigin = "anonymous"; sc.onload = () => window.ZXing ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); }));
@@ -461,6 +517,12 @@ function perfilView() {
   const ult = all().filter(b => stOf(b) === "Lido" && (S.est[b.id] || {}).fim).sort((a, b) => S.est[b.id].fim.localeCompare(S.est[a.id].fim))[0];
   const em = trilhas().map(t => { const it = t.itens.map(byId).filter(Boolean); return { t, it, lid: it.filter(b => stOf(b) === "Lido").length }; }).filter(x => x.lid > 0 && x.lid < x.it.length)[0];
   const meta = +pf.meta || 0;
+  const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const porMes = MES.map((_, i) => la.filter(b => +String(S.est[b.id].fim).slice(5, 7) === i + 1).length), maxM = Math.max(1, ...porMes);
+  const mesAtual = new Date().getFullYear() === +ANO ? new Date().getMonth() : 11;
+  const naoLidos = semLer();
+  const grafMes = `<div class="card" style="padding:18px 16px 14px"><div class="mchart" role="img" aria-label="Livros lidos por mês em ${ANO}: ${MES.map((m, i) => m + " " + porMes[i]).join(", ")}">${porMes.map((n, i) => `<div class="mcol${i > mesAtual ? " fut" : ""}"><span class="mv">${n || ""}</span><span class="mb"><i style="height:${n ? Math.max(6, n / maxM * 100) : 0}%"></i></span><span class="ml">${MES[i]}</span></div>`).join("")}</div><p class="small muted" style="margin:10px 0 0">${la.length ? `Média de ${(la.length / (mesAtual + 1)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por mês até agora.` : "Quando você marcar um livro como Lido, ele aparece no mês em que terminou."}</p></div>`;
+  const estante = `<div class="card" style="padding:16px 18px"><div class="between" style="align-items:baseline"><span><b class="disp" style="font-size:34px">${naoLidos.length}</b> <span class="muted small">${naoLidos.length === 1 ? "livro seu ainda não lido" : "livros seus ainda não lidos"}</span></span>${naoLidos.length > 4 ? `<button class="link" data-a="go" data-r="estante">Ver todos</button>` : ""}</div>${naoLidos.length ? `<div class="list" style="margin-top:6px">${naoLidos.slice(0, 4).map(bookRow).join("")}</div>` : `<p class="small muted" style="margin:8px 0 0">Tudo o que você tem já foi lido. Ou ainda não marcou “Tenho” nos seus livros.</p>`}</div>`;
   const stat = (n, t, cor) => `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px"><b class="disp" style="font-size:34px${cor ? ";color:" + cor : ""}">${n}</b><span class="small muted" style="text-align:center">${t}</span></div>`;
   return `<div class="pcover" style="${pf.capa ? `background-image:url('${esc(safeImg(pf.capa))}')` : ""}"><button class="iconbtn" data-a="go" data-r="config" aria-label="Configurações" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:rgb(27 18 56/.45);border:0;color:#fff">${svg(UI.gear)}</button></div>
   <div class="phead"><div class="avatar big" style="${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(120, "#C9F05C", "#1B1238", "#6D3DF2")}</div>
@@ -471,6 +533,7 @@ function perfilView() {
   ${meta && pf.mostrarMeta ? `<div style="margin-top:10px"><span class="bar" style="height:10px"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:var(--lime)"></i></span><p class="small muted" style="margin:6px 0 0">${la.length} de ${meta} livros da meta de ${ANO}</p></div>` : ""}
   <div class="wide2 pwide"><div class="sec"><div class="sec-h"><h2>Projetos ativos</h2></div><div class="pgrid">${P.map(p => { const L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" class="card" style="overflow:hidden;padding:0;text-align:left;color:var(--ink);display:flex;flex-direction:column"><span style="height:92px;width:100%;background:${esc(p.cor)};display:flex;align-items:center;justify-content:center"><span class="picon" style="--c:transparent;width:64px;height:64px">${psvg(p.icone)}</span></span><span style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;width:100%"><b class="disp" style="font-size:clamp(15px,1.2vw,18px);font-weight:700;overflow-wrap:anywhere">${esc(p.nome)}</b><span class="bar" style="height:6px"><i style="width:${L.length ? c.Lido / L.length * 100 : 0}%;background:${esc(p.cor)}"></i></span><span class="small muted">${c.Lido} de ${L.length} lido${L.length === 1 ? "" : "s"}</span></span></button>`; }).join("")}</div></div>
   <div class="sec"><div class="sec-h"><h2>Lidos em ${ANO} por projeto</h2></div><div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">${porP.map(({ p, n }) => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center"><span class="small" style="font-weight:700">${esc(p.nome)}</span><span class="bar" style="height:12px"><i style="width:${n / max * 100}%;background:${esc(p.cor)}"></i></span><b style="text-align:right">${n}</b></div>`).join("")}${fora ? `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center"><span class="small" style="font-weight:700">Sem projeto</span><span class="bar" style="height:12px"><i style="width:${fora / max * 100}%;background:var(--mut)"></i></span><b style="text-align:right">${fora}</b></div>` : ""}</div></div></div>
+  <div class="wide2"><div class="sec"><div class="sec-h"><h2>Lidos por mês em ${ANO}</h2></div>${grafMes}</div><div class="sec"><div class="sec-h"><h2>Na estante, sem ler</h2></div>${estante}</div></div>
   ${ult || em ? `<div class="sec"><div class="sec-h"><h2>Marcos</h2></div><div class="grid2 lg">${ult ? `<button class="dark" data-a="livro" data-id="${esc(ult.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;border:0"><span class="small" style="font-weight:700;color:var(--lime)">${esc(fmtD(S.est[ult.id].fim))}</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(ult.ti)}</span><span class="small" style="opacity:.75">Última leitura concluída</span></button>` : ""}${em ? `<button class="card" data-a="trilha" data-id="${esc(em.t.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--acc)">Trilha em andamento</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(em.t.nome)}</span><span class="small muted">${em.lid} de ${em.it.length} lidos</span></button>` : ""}<button class="card" data-a="go" data-r="compras" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--pink)">Compras</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${quero().length} na lista</span><span class="small muted">Agrupados por editora</span></button></div></div>` : ""}`;
 }
 function perfilEditar() {
@@ -550,14 +613,27 @@ const keepPj = () => { if (!V.draftPj) projetoForm(V.route[0] === "projeto-edita
 function configView() {
   const row = (a, ic, t, s, right = svg(UI.next, "i")) => `<button class="setrow" data-a="${a}"><span class="ic">${svg(ic)}</span><span class="t"><b>${t}</b><span>${s}</span></span>${right}</button>`;
   return `${top("Configurações", { back: 1, backLabel: "Perfil", size: 36 })}<div class="narrow">
-  <div class="sec"><p class="kicker muted">Conta</p><div class="card" style="padding:2px 16px">${row("go\" data-r=\"perfil-editar", UI.edit, "Editar perfil", "Foto, capa, nome e meta do ano")}${row("info-senha", UI.lock, "Senha do app", "Fica na Vercel (variável APP_PASSWORD)")}</div></div>
+  <div class="sec"><p class="kicker muted">Conta</p><div class="card" style="padding:2px 16px">${row("go\" data-r=\"perfil-editar", UI.edit, "Editar perfil", "Foto, capa, nome e meta do ano")}${row("info-senha", UI.lock, "Senha do app", "Fica na Vercel (variável APP_PASSWORD). Este aparelho guarda só uma sessão de 30 dias, não a senha.")}</div></div>
   <div class="sec"><p class="kicker muted">Aparência</p><div class="seg">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([k, n]) => `<button data-a="tema" data-v="${k}" aria-pressed="${PREF.tema === k}">${n}</button>`).join("")}</div></div>
-  <div class="sec"><p class="kicker muted">Livros</p><div class="card" style="padding:2px 16px">${row("capas", UI.img, "Capas automáticas", "Busca a capa na Open Library", `<span class="toggle" role="switch" aria-checked="${PREF.capas}"></span>`)}</div></div>
+  <div class="sec"><p class="kicker muted">Livros</p><div class="card" style="padding:2px 16px">${row("capas", UI.img, "Capas automáticas", "Busca a capa na Open Library", `<span class="toggle" role="switch" aria-checked="${PREF.capas}"></span>`)}${row("go\" data-r=\"marcar-tenho", UI.check, "Marcar lidos como “Tenho”", (() => { const k = lidosSemTenho().length; return k ? plural(k, "livro lido ainda sem “Tenho”", "livros lidos ainda sem “Tenho”") : "Todos os lidos já estão marcados"; })())}</div></div>
   <div class="sec"><p class="kicker muted">Seus dados</p><div class="card" style="padding:2px 16px">${row("export", UI.down, "Baixar backup", "Arquivo .json com tudo")}${row("import", UI.up, "Importar backup", "Aceita o .json deste app")}${row("csv", UI.copy, "Copiar tudo (CSV)", "Para colar numa planilha")}</div></div>
-  <div class="sec"><p class="kicker muted">Aparelho</p><div class="card" style="padding:2px 16px"><button class="setrow" data-a="logout" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.out)}</span><span class="t"><b>Sair deste aparelho</b><span>Apaga a senha e o cache daqui</span></span></button></div></div>
+  <div class="sec"><p class="kicker muted">Aparelho</p><div class="card" style="padding:2px 16px"><button class="setrow" data-a="logout" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.out)}</span><span class="t"><b>Sair deste aparelho</b><span>Apaga a sessão, o cache e as mudanças não enviadas daqui</span></span></button><button class="setrow" data-a="sairtodos" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.lock)}</span><span class="t"><b>Sair de todos os aparelhos</b><span>Encerra a sessão no celular e no computador. Vai pedir a senha de novo.</span></span></button></div></div>
   <p class="small muted" style="text-align:center;margin-top:20px">Pinakes · versão 2.0</p><input type="file" id="imp" accept=".json,application/json" hidden></div>`;
 }
 
+function estanteView() {
+  const L = semLer();
+  return `${top("Na estante, sem ler", { back: 1, backLabel: "Perfil", sub: plural(L.length, "livro que você tem e ainda não terminou", "livros que você tem e ainda não terminou") + "." })}<div class="narrow">
+  ${L.length ? `<div class="card list" style="margin-top:14px">${L.map(bookRow).join("")}</div>` : `<div class="card empty" style="margin-top:14px"><b class="disp">Nada por aqui</b><span class="muted">Marque “Tenho” nos livros que estão na sua estante.</span></div>`}</div>`;
+}
+function marcarTenhoView() {
+  const L = lidosSemTenho(), fora = V.mtFora || (V.mtFora = new Set()), n = L.filter(b => !fora.has(b.id)).length;
+  return `${top("Lidos que você tem", { back: 1, backLabel: "Configurações", sub: "Estes livros estão como Lido, mas sem “Tenho”. Desmarque os que não estão na sua estante (emprestados, da biblioteca, e-book) e confirme." })}<div class="narrow">
+  ${L.length ? `<div class="row" style="justify-content:space-between;margin-top:14px"><span class="small muted">${n} de ${L.length} selecionados</span><span class="row" style="gap:14px"><button class="link" data-a="mtall" data-v="1">Marcar todos</button><button class="link" data-a="mtall" data-v="0">Desmarcar todos</button></span></div>
+  <div class="card list" style="margin-top:8px">${L.map(b => `<button class="bk mt" data-a="mttog" data-id="${esc(b.id)}" role="checkbox" aria-checked="${!fora.has(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span><span class="cbx">${svg(UI.check, "i")}</span></button>`).join("")}</div>
+  <button class="btn wide" style="margin-top:16px" data-a="mtok"${n ? "" : " disabled"}>Marcar ${plural(n, "livro", "livros")} como Tenho</button>`
+  : `<div class="card empty" style="margin-top:14px"><b class="disp">Tudo certo</b><span class="muted">Todos os seus livros lidos já estão como “Tenho”, ou você ainda não marcou nenhum como Lido.</span></div>`}</div>`;
+}
 const notFound = () => `${top("Não encontrado", { back: 1 })}<p class="muted">Esta página não existe mais.</p>`;
 
 /* ---------- shell ---------- */
@@ -580,7 +656,7 @@ function render() {
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const html = r === "projeto" ? projetoView(a) : r === "lista" ? listaView(a, b, c || "") : r === "livro" ? livroView(a) : r === "trilha" ? trilhaView(a) : r === "trilha-editar" ? trilhaEditor()
     : r === "buscar" ? buscarView() : r === "notas" ? notasView() : r === "compras" ? comprasView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
-    : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : inicio();
+    : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "marcar-tenho" ? marcarTenhoView() : inicio();
   const draftNote = $("#n-txt") ? [$("#n-txt").value, $("#n-ref").value] : null;
   m.innerHTML = html;
   if (draftNote && $("#n-txt")) { $("#n-txt").value = draftNote[0]; $("#n-ref").value = draftNote[1]; }
@@ -662,7 +738,12 @@ document.addEventListener("click", async e => {
     // configurações
     case "tema": PREF.tema = d.v; ls.set("pk-tema", d.v); aplicaTema(); return render();
     case "capas": PREF.capas = !PREF.capas; ls.set("pk-capas", PREF.capas ? "1" : "0"); return render();
-    case "info-senha": return toast("Para trocar, mude APP_PASSWORD na Vercel");
+    case "info-senha": return toast("Para trocar, mude APP_PASSWORD na Vercel. Isso também encerra todas as sessões.");
+    case "sairtodos": { if (!t.dataset.sure) { t.dataset.sure = "1"; t.querySelector("b").textContent = "Toque de novo para sair de todos"; return; }
+      try { await api("POST", { sairTodos: true }, SESS); logout("Você saiu de todos os aparelhos."); } catch (err) { toast(err.code === 401 ? "Sua sessão já tinha terminado" : "Precisa de internet para isso"); if (err.code === 401) logout(""); } return; }
+    case "mttog": { const f = V.mtFora || (V.mtFora = new Set()); if (f.has(d.id)) f.delete(d.id); else f.add(d.id); return render(); }
+    case "mtall": { V.mtFora = d.v === "1" ? new Set() : new Set(lidosSemTenho().map(b => b.id)); return render(); }
+    case "mtok": { const f = V.mtFora || new Set(), L = lidosSemTenho().filter(b => !f.has(b.id)); if (!L.length) return; L.forEach(b => { const e0 = S.est[b.id] || {}; S.est[b.id] = Object.assign({}, e0, { tem: true }); FILA["est/" + b.id] = { coll: "est", id: b.id, value: S.est[b.id] }; }); salvaFila(); cache(); V.mtFora = null; toast(plural(L.length, "livro marcado", "livros marcados") + " como Tenho"); enviaFila(); return back(); }
     case "export": { const blob = new Blob([JSON.stringify({ app: "pinakes", exportado: new Date().toISOString(), ...S }, null, 1)], { type: "application/json" }); const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = `pinakes-backup-${today()}.json`; document.body.appendChild(l); l.click(); setTimeout(() => { URL.revokeObjectURL(l.href); l.remove(); }, 500); return toast("Backup baixado"); }
     case "import": { const i = $("#imp"); i.value = ""; i.onchange = () => i.files[0] && importFile(i.files[0]); return i.click(); }
     case "csv": { const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`; const rows = [["id", "titulo", "autor", "projetos", "categoria", "status", "tenho", "edicao_que_tenho", "inicio", "fim", "avaliacao"]].concat(all().map(b => { const e0 = S.est[b.id] || {}; return [b.id, b.ti, b.au, projsOf(b).join(" "), b.tr, stOf(b), temOf(b) ? "sim" : "", e0.edicao, e0.ini, e0.fim, e0.av || ""]; })); try { await navigator.clipboard.writeText(rows.map(r => r.map(q).join(",")).join("\n")); toast("CSV copiado"); } catch (err) { toast("Não consegui copiar"); } return; }
@@ -701,12 +782,19 @@ document.addEventListener("change", e => {
     const [c, pj] = await Promise.all([fetch("/catalog.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : Promise.reject()).catch(() => fetch("https://raw.githubusercontent.com/cingrid/bibliotecaantiguidade/main/catalog.json").then(r => r.json())), fetch("/projetos.json", { cache: "no-cache" }).then(r => r.json())]);
     CAT = (c.livros || []).map(x => pj.livros && pj.livros[x.id] ? { ...x, ...pj.livros[x.id] } : x); TRILHAS0 = c.trilhas || []; PROJ0 = pj.projetos || [];
   } catch (e) { $("#main").innerHTML = `<p class="empty">Não consegui abrir o catálogo. Recarregue a página.</p>`; return; }
-  const p = ls.get("pk-pass") || ls.get("ba-pass");
-  if (p) {
-    PASS = p; V.auth = true;
+  try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); } catch (e) {}
+  TOKEN = lerSessao();
+  const antiga = ls.get("pk-pass") || ls.get("ba-pass"); // versão anterior guardava a senha: troca por um token e apaga
+  if (TOKEN || antiga || pendentes()) {
     try { const cc = JSON.parse(ls.get("pk-cache") || "null"); if (cc) Object.keys(S).forEach(k => S[k] = cc[k] || {}); } catch (e) {}
-    render();
-    try { await pull(); ls.set("pk-pass", p); ls.del("ba-pass"); ls.del("ba-cache"); } catch (e) { if (e.code === 401 || e.code === 429) logout(e.code === 429 ? "Muitas tentativas. Espere 15 minutos." : ""); else { syncMsg = "offline"; render(); } }
+  }
+  if (!TOKEN && antiga) {
+    try { await abrirSessao(antiga); } catch (e) { if (e.code === 401) { ["pk-pass", "ba-pass"].forEach(ls.del); } }
+    if (TOKEN) ["pk-pass", "ba-pass", "ba-cache"].forEach(ls.del);
+  }
+  if (TOKEN) {
+    V.auth = true; aplicaFila(); render();
+    try { await pull(); } catch (e) { if (e.code === 401) sessaoTerminou(); else if (e.code === 429) logout("Muitas tentativas. Espere 15 minutos."); else { syncMsg = "offline"; render(); } }
   } else render();
 })();
 })();
