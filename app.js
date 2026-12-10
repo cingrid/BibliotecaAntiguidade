@@ -17,6 +17,7 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { ret
 
 /* ---------- ícones ---------- */
 const UI = {
+  camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   check: "M5 12l5 5 9-10", grafico: "M4 20h16M7 16v-4M12 16V7M17 16v-7",
   inicio: "M4 20V10l8-6 8 6v10h-5v-6H9v6z", buscar: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", add: "M12 5v14M5 12h14",
   notas: "M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6", perfil: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6",
@@ -222,7 +223,7 @@ function inicio() {
     ${nx ? `<span style="display:flex;gap:14px;align-items:center">${cover(nx, 52, 74)}<span style="display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700;line-height:1.1">${esc(nx.ti)}</span><span class="muted small">${esc(nx.au)}${stOf(nx) ? " · " + esc(stOf(nx)) : " · ainda não está na estante"}</span></span></span>` : ""}</button>`; }
   const notasH = notas.length ? `<div style="display:flex;flex-direction:column;gap:12px">${notas.map(n => noteHtml(n, true)).join("")}</div>` : `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nenhuma nota ainda</b><span class="muted">As citações que você salvar aparecem aqui.</span></div>`;
   return `<div class="page-top between"><div><p class="muted" style="margin:0;text-transform:capitalize">${esc(dia)}</p><h1 class="disp" style="font-size:clamp(30px,3vw,40px)">Olá, ${esc(pf.nome.split(" ")[0] || "")}</h1></div>
-  <div class="row"><button class="iconbtn" data-a="go" data-r="compras" aria-label="Compras">${svg(UI.compras)}</button><button data-a="go" data-r="perfil" aria-label="Perfil" class="avatar" style="width:48px;height:48px;border:0;${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(48, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div></div>
+  <div class="row"><button class="iconbtn mobonly" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}">${svg(escuro() ? UI.sol : UI.moon)}</button><button class="iconbtn" data-a="go" data-r="compras" aria-label="Compras">${svg(UI.compras)}</button><button data-a="go" data-r="perfil" aria-label="Perfil" class="avatar" style="width:48px;height:48px;border:0;${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(48, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div></div>
   ${syncMsg ? offline() : ""}
   <div class="dash">
     <section class="s8">${cont}</section>
@@ -525,8 +526,8 @@ function perfilView() {
   const grafMes = `<div class="card" style="padding:18px 16px 14px"><div class="mchart" role="img" aria-label="Livros lidos por mês em ${ANO}: ${MES.map((m, i) => m + " " + porMes[i]).join(", ")}">${porMes.map((n, i) => `<div class="mcol${i > mesAtual ? " fut" : ""}"><span class="mv">${n || ""}</span><span class="mb"><i style="height:${n ? Math.max(6, n / maxM * 100) : 0}%"></i></span><span class="ml">${MES[i]}</span></div>`).join("")}</div><p class="small muted" style="margin:10px 0 0">${la.length ? `Média de ${(la.length / (mesAtual + 1)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por mês até agora.` : "Quando você marcar um livro como Lido, ele aparece no mês em que terminou."}</p></div>`;
   const estante = `<div class="card" style="padding:16px 18px"><div class="between" style="align-items:baseline"><span><b class="disp" style="font-size:34px">${naoLidos.length}</b> <span class="muted small">${naoLidos.length === 1 ? "livro seu ainda não lido" : "livros seus ainda não lidos"}</span></span>${naoLidos.length > 4 ? `<button class="link" data-a="go" data-r="estante">Ver todos</button>` : ""}</div>${naoLidos.length ? `<div class="list" style="margin-top:6px">${naoLidos.slice(0, 4).map(bookRow).join("")}</div>` : `<p class="small muted" style="margin:8px 0 0">Tudo o que você tem já foi lido. Ou ainda não marcou “Tenho” nos seus livros.</p>`}</div>`;
   const stat = (n, t, cor) => `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px"><b class="disp" style="font-size:34px${cor ? ";color:" + cor : ""}">${n}</b><span class="small muted" style="text-align:center">${t}</span></div>`;
-  return `<div class="pcover" style="${pf.capa ? `background-image:url('${esc(safeImg(pf.capa))}')` : ""}"><button class="iconbtn" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}" title="${escuro() ? "Tema claro" : "Tema escuro"}" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:rgb(27 18 56/.45);border:0;color:#fff">${svg(escuro() ? UI.sol : UI.moon)}</button></div>
-  <div class="phead"><div class="avatar big" style="${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(120, "#C9F05C", "#1B1238", "#6D3DF2")}</div>
+  return `<div class="pcover" style="${pf.capa ? `background-image:url('${esc(safeImg(pf.capa))}')` : ""}"><button class="iconbtn" data-a="pfimg" data-k="capa" aria-label="Trocar capa" title="Trocar capa" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:rgb(27 18 56/.45);border:0;color:#fff">${svg(UI.camera)}</button><input type="file" id="pffile" accept="image/*" hidden></div>
+  <div class="phead"><div class="avwrap"><div class="avatar big" style="${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(120, "#C9F05C", "#1B1238", "#6D3DF2")}</div><button class="avcam" data-a="pfimg" data-k="foto" aria-label="Trocar foto" title="Trocar foto">${svg(UI.camera, "i")}</button></div>
     <div class="pact"><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="perfil-editar">Editar perfil</button><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="config">${svg(UI.gear, "i")} Configurações</button></div>
     <div class="pinfo"><h1 class="disp" style="font-size:32px">${esc(pf.nome)}</h1>${pf.usuario ? `<p class="muted" style="margin:4px 0 0">${esc(pf.usuario)}</p>` : ""}${pf.bio ? `<p style="margin:8px 0 0;max-width:560px">${esc(pf.bio)}</p>` : ""}</div></div>
   ${syncMsg ? offline() : ""}
@@ -560,7 +561,7 @@ function resizeImg(file, w, h) {
   });
 }
 /* ajuste de foto e capa: arrastar para posicionar e zoom */
-function abrirCorte(src, k, novo) {
+function abrirCorte(src, k, novo, aoUsar) {
   const R = k === "foto" ? { w: 1, h: 1, ow: 480, oh: 480, nome: "foto" } : { w: 5, h: 2, ow: 1600, oh: 640, nome: "capa" };
   const ov = document.createElement("div"); ov.className = "crop-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Ajustar " + R.nome);
   ov.innerHTML = `<div class="crop-card"><div class="between"><b style="font-size:17px">Ajustar ${R.nome}</b><span class="small muted">Arraste a imagem</span></div><div class="crop-box${k === "foto" ? " round" : ""}" style="aspect-ratio:${R.w}/${R.h}"><img alt="" draggable="false"></div><label class="field">Zoom<input type="range" min="1" max="4" step="0.01" value="1"></label><div class="grid2"><button class="btn ghost" data-c="no">Cancelar</button><button class="btn" data-c="ok">Usar esta parte</button></div></div>`;
@@ -586,6 +587,7 @@ function abrirCorte(src, k, novo) {
     const s = s0 * z, cv = document.createElement("canvas"); cv.width = R.ow; cv.height = R.oh;
     cv.getContext("2d").drawImage(img, -x / s, -y / s, W / s, H / s, 0, 0, R.ow, R.oh);
     const url = cv.toDataURL("image/jpeg", 0.85);
+    if (aoUsar) { fechar(); return aoUsar(url); }
     if (novo) { V.origPf = V.origPf || {}; V.origPf[k] = src; }
     V.draftPf[k] = url; fechar(); render();
   });
@@ -640,7 +642,7 @@ const notFound = () => `${top("Não encontrado", { back: 1 })}<p class="muted">E
 /* ---------- shell ---------- */
 function sideHtml() {
   const r = TAB_OF[V.route[0]] || "inicio", P = projetos(), item = (k, ic, n) => `<button data-a="go" data-r="${k}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(ic, "i")}${n}</button>`;
-  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("notas", UI.notas, "Notas")}${item("compras", UI.compras, "Compras")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}</nav>
+  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("notas", UI.notas, "Notas")}${item("compras", UI.compras, "Compras")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}<button data-a="tematroca">${svg(escuro() ? UI.sol : UI.moon, "i")}${escuro() ? "Tema claro" : "Tema escuro"}</button></nav>
   <div class="plist"><span class="kicker muted" style="padding:0 12px 6px">Projetos</span>${P.map(p => `<button data-a="projeto" data-id="${esc(p.id)}" style="${V.route[0] === "projeto" && V.route[1] === p.id ? "background:var(--soft)" : ""}"><i style="--c:${esc(p.cor)}"></i>${esc(p.nome)}</button>`).join("")}<button data-a="go" data-r="projeto-novo" style="color:var(--mut)">+ Novo projeto</button></div>
   <button class="btn lime wide" data-a="go" data-r="adicionar">${svg(UI.add, "i")} Adicionar livro</button>`;
 }
@@ -737,6 +739,7 @@ document.addEventListener("click", async e => {
       V.draftPj = null; toast(D._for ? "Projeto salvo" : "Projeto criado"); if (D._for) return back(); history.replaceState(null, "", "#projeto/" + pid); V.route = ["projeto", pid]; return render(); }
     case "apagaprojeto": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("projetos", d.id, { ...(S.projetos[d.id] || {}), id: d.id, apagado: true }); toast("Projeto apagado"); return go("inicio");
     // configurações
+    case "pfimg": { const k = d.k === "foto" ? "foto" : "capa", f = $("#pffile"); if (!f) return; f.value = ""; f.onchange = () => { const file = f.files[0]; if (!file) return; if (!/^image\//.test(file.type) || file.size > 25e6) return toast("Escolha uma imagem de até 25 MB"); abrirCorte(URL.createObjectURL(file), k, true, url => { put("perfil", "me", Object.assign({}, perfil(), { [k]: url })); toast(k === "foto" ? "Foto trocada" : "Capa trocada"); }); }; return f.click(); }
     case "tematroca": { const v = escuro() ? "claro" : "escuro"; PREF.tema = v; ls.set("pk-tema", v); aplicaTema(); toast(v === "escuro" ? "Tema escuro" : "Tema claro"); return render(); }
     case "tema": PREF.tema = d.v; ls.set("pk-tema", d.v); aplicaTema(); return render();
     case "capas": PREF.capas = !PREF.capas; ls.set("pk-capas", PREF.capas ? "1" : "0"); return render();
