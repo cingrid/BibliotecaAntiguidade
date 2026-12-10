@@ -359,7 +359,10 @@ function adicionarView() {
   if (d.proj === undefined) d.proj = V.route[1] || (P[0] && P[0].id) || "";
   const cats = d.proj ? [...new Set(livrosDe(d.proj).map(b => catOf(b, d.proj)))] : [];
   return `${top("Adicionar livro", { size: 32, right: `<button class="iconbtn" data-a="back" aria-label="Fechar">${svg(UI.x)}</button>` })}<div class="narrow">
-  <button class="btn ink wide" data-a="scan" style="margin-top:14px"${scan ? " hidden" : ""}>${svg(UI.scan, "i")} Ler código de barras</button>
+  <div style="display:flex;gap:8px;margin-top:14px"><label class="search" style="flex:1;border:2px solid var(--acc)">${svg(UI.buscar)}<span class="sr">Buscar livro por título ou autoria</span><input id="a-q" type="search" maxlength="120" value="${esc(d.q || "")}" placeholder="Título, autora ou autor" autocomplete="off" enterkeyhint="search"></label><button class="btn" data-a="asearch"${d.busy ? " disabled" : ""}>${d.busy ? "…" : "Buscar"}</button></div>
+  ${buscaAddRes(d)}
+  <p class="muted small" style="margin:14px 0 0;text-align:center">ou</p>
+  <button class="btn ink wide" data-a="scan" style="margin-top:10px"${scan ? " hidden" : ""}>${svg(UI.scan, "i")} Ler código de barras</button>
   <div id="scan"${scan ? "" : " hidden"}><div class="scanbox"><video id="scan-v" playsinline muted autoplay></video><div class="scanframe"></div><div class="scanline"></div></div><p class="muted small" id="scan-msg" style="text-align:center">Aponte para o código de barras do livro.</p><button class="btn ghost wide" data-a="scanstop">Cancelar leitura</button></div>
   <label class="field" style="margin-top:16px">Ou digite o ISBN<span style="display:flex;gap:8px"><input type="text" id="a-isbn" inputmode="numeric" maxlength="20" placeholder="978…" value="${esc(d.isbn || "")}" style="border-radius:25px"><button class="btn ink" data-a="isbn">Buscar</button></span></label>
   <p class="muted small" style="margin:8px 0 0" role="status">${esc(d.msg || "Busca capa e dados na BrasilAPI e no Google Books.")}</p>
@@ -376,7 +379,30 @@ function adicionarView() {
 }
 const isIsbn = c => { c = String(c || "").replace(/\D/g, ""); if (!/^97[89]\d{10}$/.test(c)) return false; let t = 0; for (let i = 0; i < 12; i++) t += (+c[i]) * (i % 2 ? 3 : 1); return (10 - t % 10) % 10 === +c[12]; };
 const isbnFrom = v => { const c = String(v || "").replace(/[^\dXx]/g, ""); if (isIsbn(c)) return c; if (/^\d{9}[\dXx]$/.test(c)) { const b = "978" + c.slice(0, 9); let t = 0; for (let i = 0; i < 12; i++) t += (+b[i]) * (i % 2 ? 3 : 1); return b + ((10 - t % 10) % 10); } return ""; };
-function keepDraft() { [["ti", "a-ti"], ["au", "a-au"], ["ed", "a-ed"], ["isbn", "a-isbn"], ["cat", "a-cat"]].forEach(([k, id]) => { const el = $("#" + id); if (el) ADD[k] = el.value; }); }
+function buscaAddRes(d) {
+  if (!d.res && !d.loc) return "";
+  const loc = (d.loc || []).map(byId).filter(Boolean);
+  const res = d.res || [];
+  return (loc.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Já na sua biblioteca</p>${loc.map(b => `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span>${pill(stOf(b))}</button>`).join("")}</div>` : "")
+    + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para preencher</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span>${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span></button>`).join("")}</div>`
+      : d.res && !d.busy ? `<p class="muted small" style="margin:10px 0 0">Nada encontrado nas bases. Tente outro termo ou preencha à mão.</p>` : "");
+}
+async function buscaLivros(q) {
+  q = String(q || "").trim().slice(0, 120);
+  if (q.length < 2) return toast("Digite pelo menos 2 letras");
+  const nq = norm(q);
+  ADD.q = q; ADD.busy = true; ADD.loc = all().filter(b => norm(`${b.ti} ${b.au}`).includes(nq)).slice(0, 5).map(b => b.id); render();
+  const out = [], seen = new Set();
+  const addR = r => { if (!r.ti) return; const k = norm(r.ti + "|" + (r.au || "")); if (seen.has(k)) return; seen.add(k); out.push(r); };
+  const isbn13 = ids => ((ids || []).find(x => x.type === "ISBN_13") || {}).identifier || "";
+  await Promise.all([
+    fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12&printType=books`).then(r => r.ok ? r.json() : {}).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "" }); })).catch(() => {}),
+    fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=title,author_name,publisher,first_publish_year,cover_i,isbn`).then(r => r.ok ? r.json() : {}).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg` : "", isbn: ((v.isbn || []).find(isIsbn) || "") }))).catch(() => {})
+  ]);
+  if (V.route[0] !== "adicionar") return;
+  ADD.busy = false; ADD.res = out.slice(0, 15); render();
+}
+function keepDraft() { [["ti", "a-ti"], ["au", "a-au"], ["ed", "a-ed"], ["isbn", "a-isbn"], ["cat", "a-cat"], ["q", "a-q"]].forEach(([k, id]) => { const el = $("#" + id); if (el) ADD[k] = el.value; }); }
 const loadZXing = () => zxingP || (zxingP = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"; sc.integrity = "sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB"; sc.crossOrigin = "anonymous"; sc.onload = () => window.ZXing ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); }));
 function stopScan() { if (scan) { try { scan.stop(); } catch (e) {} scan = null; } const sb = $("#scan"); if (sb) sb.hidden = true; const bt = $('[data-a="scan"]'); if (bt) bt.hidden = false; }
 async function startScan() {
@@ -551,6 +577,8 @@ document.addEventListener("click", async e => {
     // adicionar
     case "scan": return startScan();
     case "scanstop": return stopScan();
+    case "asearch": keepDraft(); return buscaLivros(ADD.q);
+    case "apick": { keepDraft(); const r = (ADD.res || [])[+d.i]; if (!r) return; Object.assign(ADD, { ti: r.ti, au: r.au, ed: r.ed, capa: r.capa, isbn: r.isbn || "", msg: "Preenchido. Confira os campos e salve." }); ADD.res = null; ADD.loc = null; render(); const f = $("#a-ti"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     case "isbn": { const c = isbnFrom($("#a-isbn").value); if (!c) return toast("ISBN inválido. Confira os números."); keepDraft(); ADD.isbn = c; return lookup(c); }
     case "aproj": keepDraft(); ADD.proj = d.id; ADD.cat = ""; return render();
     case "ast": keepDraft(); ADD.st = d.st; return render();
@@ -608,6 +636,8 @@ document.addEventListener("input", e => {
   if (el.id === "tr-q" && TR) { keepTr(); TR.q = el.value; clearTimeout(debounce); debounce = setTimeout(render, 150); }
   if (el.id === "pj-nome") { keepPj(); const s = $(".disp", el.closest(".narrow")); if (s) s.textContent = el.value || "Nome do projeto"; }
 });
+document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && t.parentElement && t.parentElement.classList.contains("cover")) { const c = t.parentElement; t.remove(); c.insertAdjacentHTML("beforeend", `<span class="ci">·</span>`); } }, true);
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "a-q") { e.preventDefault(); keepDraft(); buscaLivros(e.target.value); } });
 document.addEventListener("change", e => {
   const el = e.target;
   if (el.id === "sortf") { V.sort = el.value; return render(); }
