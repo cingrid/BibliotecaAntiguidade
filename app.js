@@ -161,7 +161,50 @@ function cover(b, w, h) {
   return `<span class="cover" style="--c:${esc(c)};width:${w}px;height:${h}px;font-size:${Math.max(10, Math.round(w / 6))}px">${url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : w < 64 ? `<span class="ci">${esc(String(b.ti).replace(/^(O|A|Os|As)\s+/i, "").charAt(0).toUpperCase())}</span>` : `<span class="ct"><small>${esc(String(b.au || "").split(/[,;(]/)[0])}</small><b>${esc(b.ti)}</b></span>`}</span>`;
 }
 const pill = s => s ? `<span class="pill ${esc(s)}">${esc(s)}</span>` : "";
-const pills = b => { const s = stOf(b); return (s && s !== "Tenho" && temOf(b) ? `<span class="pills">${pill(s)}${pill("Tenho")}</span>` : pill(s)); };
+/* Progresso de leitura: páginas (pag de pags) ou porcentagem direta (pmodo "pct", para e-book e audiolivro). */
+const progOf = b => {
+  const e = S.est[b.id] || {}, s = stOf(b);
+  if (s === "Lido") return { pct: 100, pag: e.pags || 0, pags: e.pags || 0, modo: e.pmodo || "pag" };
+  const modo = e.pmodo === "pct" ? "pct" : "pag";
+  if (modo === "pct") return e.pct ? { pct: Math.max(0, Math.min(100, +e.pct)), modo } : null;
+  if (e.pag && e.pags) return { pct: Math.min(100, Math.round(e.pag / e.pags * 100)), pag: +e.pag, pags: +e.pags, modo };
+  if (e.pag) return { pct: null, pag: +e.pag, pags: 0, modo };
+  return null;
+};
+const progTxt = pr => !pr ? "" : pr.modo === "pct" || !pr.pag ? (pr.pct != null ? pr.pct + "%" : "") : `pág. ${pr.pag}${pr.pags ? " de " + pr.pags : ""}${pr.pct != null ? " · " + pr.pct + "%" : ""}`;
+const pills = b => { const s = stOf(b), pr = s === "Lendo" ? progOf(b) : null;
+  const p1 = s === "Lendo" && pr && pr.pct != null ? `<span class="pill Lendo">Lendo · ${pr.pct}%</span>` : pill(s);
+  return (s && s !== "Tenho" && temOf(b) ? `<span class="pills">${p1}${pill("Tenho")}</span>` : p1); };
+function salvaProg(id, patch) {
+  const b = byId(id); if (!b) return;
+  const e0 = S.est[id] || {}, p = Object.assign({}, patch), hoje = today();
+  if (stOf(b) !== "Lendo" && stOf(b) !== "Lido") { p.status = "Lendo"; p.tem = temOf(b); if (!e0.ini) p.ini = hoje; }
+  const novo = Object.assign({}, e0, p), pr = (() => { const tmp = S.est[id]; S.est[id] = novo; const r = progOf(b); S.est[id] = tmp; return r; })();
+  const hist = (Array.isArray(e0.hist) ? e0.hist : []).filter(h => h && h[0] !== hoje);
+  hist.push([hoje, novo.pmodo === "pct" ? 0 : +novo.pag || 0, pr && pr.pct != null ? pr.pct : 0]);
+  p.hist = hist.slice(-30);
+  setEst(id, p);
+  if (pr && pr.pct >= 100 && stOf(b) !== "Lido") toast("Chegou ao fim! Toque em “Lido” para concluir."); else toast("Progresso salvo" + (pr && pr.pct != null ? " · " + pr.pct + "%" : ""));
+}
+function progCard(b) {
+  const e = S.est[b.id] || {}, s = stOf(b), pr = progOf(b), modo = e.pmodo === "pct" ? "pct" : "pag", id = esc(b.id);
+  if (s !== "Lendo" && s !== "Lido" && !pr && !V.progAberto) return `<button class="card between progopen" data-a="progabre" style="margin-top:8px;padding:12px 16px;width:100%;color:var(--ink);text-align:left"><span><b style="font-size:15px">Registrar progresso</b><br><span class="small muted">Página em que você está ou porcentagem</span></span>${svg(UI.next, "i")}</button>`;
+  const h = Array.isArray(e.hist) ? e.hist : [], ult = h[h.length - 1], ant = h[h.length - 2];
+  let delta = "";
+  if (ult && ant && modo === "pag" && ult[1] > ant[1]) delta = `+${ult[1] - ant[1]} páginas desde ${fmtD(ant[0])}`;
+  else if (ult && ant && ult[2] > ant[2]) delta = `+${ult[2] - ant[2]}% desde ${fmtD(ant[0])}`;
+  const pct = pr && pr.pct != null ? pr.pct : null;
+  return `<div class="card prog" style="margin-top:8px;padding:14px 16px">
+  <div class="between"><span class="small muted" style="font-weight:600">Progresso</span><b class="disp" style="font-size:26px;color:var(--acc)">${pct != null ? pct + "%" : "—"}</b></div>
+  <span class="bar" style="height:10px;margin-top:8px"><i style="width:${pct || 0}%;background:var(--acc)"></i></span>
+  ${s === "Lido" ? `<p class="small muted" style="margin:8px 0 0">Livro concluído${e.pags ? " · " + e.pags + " páginas" : ""}.</p>` : `
+  <div class="seg small" style="margin-top:12px">${[["pag", "Páginas"], ["pct", "Porcentagem"]].map(([k, n]) => `<button data-a="pmodo" data-id="${id}" data-v="${k}" aria-pressed="${modo === k}">${n}</button>`).join("")}</div>
+  ${modo === "pag" ? `<div class="pgrow"><label class="field">Estou na página<input type="number" inputmode="numeric" min="0" max="20000" data-a="prog" data-id="${id}" data-k="pag" value="${e.pag || ""}" placeholder="0"></label><span class="muted" style="padding-bottom:14px">de</span><label class="field">Total de páginas<input type="number" inputmode="numeric" min="1" max="20000" data-a="prog" data-id="${id}" data-k="pags" value="${e.pags || ""}" placeholder="${e.pagsSug ? "≈ " + +e.pagsSug : "ex.: 320"}"></label></div>
+  ${!e.pags && e.pagsSug ? `<button class="link" data-a="usasug" data-id="${id}" style="padding:0;min-height:32px">Usar ${+e.pagsSug} páginas (Open Library; confira se é a sua edição)</button>` : ""}
+  <div class="pgmais">${[1, 10, 25, 50].map(n => `<button class="chip" data-a="progmais" data-id="${id}" data-n="${n}">+${n} pág.</button>`).join("")}</div>`
+  : `<div class="pgrow"><label class="field" style="flex:1">Quanto já li (%)<input type="range" min="0" max="100" step="1" data-a="prog" data-id="${id}" data-k="pct" value="${e.pct || 0}" aria-label="Porcentagem lida"></label><label class="field" style="width:96px">&nbsp;<input type="number" inputmode="numeric" min="0" max="100" data-a="prog" data-id="${id}" data-k="pct" value="${e.pct || ""}" placeholder="0"></label></div>`}
+  <p class="small muted" style="margin:10px 0 0">${pct >= 100 ? `<button class="btn" data-a="status" data-id="${id}" data-st="Lido" style="min-height:40px;font-size:14px">Marcar como Lido</button>` : ult ? `Atualizado ${ult[0] === today() ? "hoje" : "em " + fmtD(ult[0])}${delta ? " · " + delta : ""}.` : "Salva sozinho quando você sai do campo."}</p>`}</div>`;
+}
 function bookRow(b) {
   return `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 42, 60)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</span></span>${pills(b)}</button>`;
 }
@@ -212,7 +255,7 @@ function inicio() {
   const notas = Object.values(S.notas).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 2);
   const cont = lendo.length ? `<div class="${lendo.length > 1 ? "hscroll" : ""}">${lendo.map(b => `<div class="dark" style="padding:22px;display:flex;flex-direction:column;gap:18px;height:100%;box-sizing:border-box;${lendo.length > 1 ? "flex:none;width:min(420px,85vw)" : ""}">
     <div class="between"><span class="kicker" style="color:var(--lime)">Continue lendo</span>${projsOf(b)[0] ? `<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:12px;background:${esc(corDe(b))};color:#fff">${esc((proj(projsOf(b)[0]) || {}).nome || "")}</span>` : ""}</div>
-    <button data-a="livro" data-id="${esc(b.id)}" style="all:unset;cursor:pointer;display:flex;gap:18px;align-items:center">${cover(b, 84, 120)}<span style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="disp" style="font-size:${lendo.length > 1 ? "clamp(24px,2.2vw,32px)" : "clamp(30px,3.2vw,42px)"};font-weight:700;overflow-wrap:anywhere">${esc(b.ti)}</span><span style="font-size:15px;opacity:.75">${esc(b.au)}${(S.est[b.id] || {}).ini ? " · desde " + esc(fmtD(S.est[b.id].ini)) : ""}</span></span></button>
+    <button data-a="livro" data-id="${esc(b.id)}" style="all:unset;cursor:pointer;display:flex;gap:18px;align-items:center">${cover(b, 84, 120)}<span style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="disp" style="font-size:${lendo.length > 1 ? "clamp(24px,2.2vw,32px)" : "clamp(30px,3.2vw,42px)"};font-weight:700;overflow-wrap:anywhere">${esc(b.ti)}</span><span style="font-size:15px;opacity:.75">${esc(b.au)}${(S.est[b.id] || {}).ini ? " · desde " + esc(fmtD(S.est[b.id].ini)) : ""}</span>${(() => { const pr = progOf(b); return pr ? `<span class="bar" style="height:8px;margin-top:6px;background:rgb(255 255 255/.15)"><i style="width:${pr.pct || 0}%;background:var(--lime)"></i></span><span style="font-size:13px;font-weight:700;color:var(--lime)">${esc(progTxt(pr))}</span>` : `<span style="font-size:13px;opacity:.6">Toque para registrar a página</span>`; })()}</span></button>
     <div class="grid2" style="margin-top:auto"><button class="btn" style="background:#F0EEE9;color:#1B1238" data-a="livro" data-id="${esc(b.id)}" data-foco="nota">+ Anotação</button><button class="btn" style="background:none;border:1.5px solid rgb(255 255 255/.35);color:inherit" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div></div>`).join("")}</div>`
     : `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nada em leitura</b><span class="muted">Abra um livro e marque “Lendo”.</span></div>`;
   const mini = (n, t, cor) => `<div style="display:flex;flex-direction:column;gap:2px"><b class="disp" style="font-size:34px${cor ? ";color:" + cor : ""}">${n}</b><span class="small muted">${t}</span></div>`;
@@ -290,7 +333,20 @@ const listResults = groups => [...groups].map(([k, it]) => `${k ? `<p class="grp
 
 /* ---------- livro ---------- */
 const capaTentada = new Set();
+const pagTentada = new Set();
+async function buscaPaginas(b) {
+  const e = S.est[b.id] || {};
+  if (e.pags || e.pagsSug || e.pagsT || pagTentada.has(b.id) || stOf(b) !== "Lendo") return;
+  pagTentada.add(b.id);
+  try {
+    const ti = String(b.ti).split(/[(:;]/)[0].trim(), au = String(b.au || "").split(/[,;(]/)[0].trim();
+    const r = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(ti)}${au && !/an[oô]nimo|v[aá]rios/i.test(au) ? "&author=" + encodeURIComponent(au) : ""}&fields=number_of_pages_median&limit=1`);
+    const j = await r.json(), n = j.docs && j.docs[0] && +j.docs[0].number_of_pages_median;
+    setEst(b.id, n > 0 && n < 20000 ? { pagsSug: n } : { pagsT: 1 });
+  } catch (err) {}
+}
 async function buscaCapa(b) {
+  buscaPaginas(b);
   if (!PREF.capas || capaDe(b) || capaTentada.has(b.id) || (S.est[b.id] || {}).capaT) return;
   capaTentada.add(b.id);
   try {
@@ -319,6 +375,7 @@ function livroView(id) {
   <h1 class="disp" style="font-size:40px">${esc(b.ti)}</h1><p class="muted" style="margin:6px 0 0">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
   <div class="chips" style="margin-top:10px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${b.tr && b.tr !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(b.tr)}</span>` : ""}</div>
   <div class="seg" style="margin-top:18px">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${esc(b.id)}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div><p class="muted small" style="margin:8px 2px 0">“Tenho” pode ficar marcado junto com “Lendo” ou “Lido”.</p>
+  ${progCard(b)}
   <div class="grid2" style="margin-top:12px"><label class="field card" style="padding:10px 14px;gap:2px">Comecei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="ini" value="${esc(e.ini || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label><label class="field card" style="padding:10px 14px;gap:2px">Terminei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="fim" value="${esc(e.fim || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label></div>
   <div class="card between" style="margin-top:8px;padding:4px 8px 4px 16px"><span class="small muted" style="font-weight:600">Avaliação</span><span class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-a="av" data-id="${esc(b.id)}" data-n="${n}" class="${n <= av ? "on" : ""}" aria-label="${n} de 5" aria-pressed="${n <= av}">★</button>`).join("")}</span></div>
   <label class="field" style="margin-top:12px">Edição que tenho<input type="text" data-a="edicao" data-id="${esc(b.id)}" value="${esc(e.edicao || "")}" placeholder="Tradutor, editora" maxlength="200"></label>
@@ -462,12 +519,12 @@ async function buscaLivros(q) {
     if (r.pt) sc += 14; if (r.capa) sc += 6; if (r.au) sc += 3; if (r.isbn) sc += 2;
     sc -= (ord++) * 0.05;
     const old = seen.get(k);
-    if (old) { old.sc = Math.max(old.sc, sc) + 2; if (!old.capa && r.capa) old.capa = r.capa; if (!old.isbn && r.isbn) old.isbn = r.isbn; if (!old.ed && r.ed) old.ed = r.ed; return; }
+    if (old) { old.sc = Math.max(old.sc, sc) + 2; if (!old.capa && r.capa) old.capa = r.capa; if (!old.isbn && r.isbn) old.isbn = r.isbn; if (!old.ed && r.ed) old.ed = r.ed; if (!old.pags && r.pags) old.pags = r.pags; return; }
     r.sc = sc; seen.set(k, r); out.push(r);
   };
   const isbn13 = ids => ((ids || []).find(x => x.type === "ISBN_13") || {}).identifier || "";
-  const g = extra => fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(extra.q)}&maxResults=20&printType=books&orderBy=relevance${extra.pt ? "&langRestrict=pt" : ""}`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "", pt: v.language === "pt" }); })).catch(() => { falhas++; });
-  const ol = par => fetch(`https://openlibrary.org/search.json?${par}=${encodeURIComponent(q)}&limit=15&fields=title,author_name,publisher,first_publish_year,cover_i,isbn,language`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg` : "", isbn: ((v.isbn || []).find(isIsbn) || ""), pt: (v.language || []).includes("por") }))).catch(() => { falhas++; });
+  const g = extra => fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(extra.q)}&maxResults=20&printType=books&orderBy=relevance${extra.pt ? "&langRestrict=pt" : ""}`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "", pt: v.language === "pt", pags: +v.pageCount > 0 ? +v.pageCount : 0 }); })).catch(() => { falhas++; });
+  const ol = par => fetch(`https://openlibrary.org/search.json?${par}=${encodeURIComponent(q)}&limit=15&fields=title,author_name,publisher,first_publish_year,cover_i,isbn,language,number_of_pages_median`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg` : "", isbn: ((v.isbn || []).find(isIsbn) || ""), pt: (v.language || []).includes("por"), pags: +v.number_of_pages_median > 0 ? +v.number_of_pages_median : 0 }))).catch(() => { falhas++; });
   await Promise.all([g({ q }), g({ q: "intitle:" + q }), g({ q, pt: 1 }), ol("q"), ol("title")]);
   if (V.route[0] !== "adicionar") return;
   out.sort((x, y) => y.sc - x.sc);
@@ -673,7 +730,7 @@ document.addEventListener("click", async e => {
   const d = t.dataset, a = d.a;
   if (a === "showpw") { V.showpw = !V.showpw; const i = $("#lg-pw"); i.type = V.showpw ? "text" : "password"; t.textContent = V.showpw ? "Ocultar" : "Mostrar"; return; }
   if (!V.auth) return;
-  if (["data", "edicao"].includes(a)) return;
+  if (["data", "edicao", "prog"].includes(a)) return;
   e.preventDefault();
   switch (a) {
     case "back": return back();
@@ -705,7 +762,7 @@ document.addEventListener("click", async e => {
     case "scan": return startScan();
     case "scanstop": return stopScan();
     case "asearch": keepDraft(); return buscaLivros(ADD.q);
-    case "apick": { keepDraft(); const r = (ADD.res || [])[+d.i]; if (!r) return; Object.assign(ADD, { ti: r.ti, au: r.au, ed: r.ed, capa: r.capa, isbn: r.isbn || "", msg: "Preenchido. Confira os campos e salve." }); ADD.res = null; ADD.loc = null; render(); const f = $("#a-ti"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    case "apick": { keepDraft(); const r = (ADD.res || [])[+d.i]; if (!r) return; Object.assign(ADD, { ti: r.ti, au: r.au, ed: r.ed, capa: r.capa, isbn: r.isbn || "", pags: r.pags || 0, msg: "Preenchido. Confira os campos e salve." }); ADD.res = null; ADD.loc = null; render(); const f = $("#a-ti"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     case "isbn": { const c = isbnFrom($("#a-isbn").value); if (!c) return toast("ISBN inválido. Confira os números."); keepDraft(); ADD.isbn = c; return lookup(c); }
     case "aproj": keepDraft(); ADD.proj = d.id; ADD.cat = ""; return render();
     case "ast": keepDraft(); if (d.st === "Tenho") { const on = !(ADD.tem !== false && ADD.st !== "Quero"); ADD.tem = on; if (on && ADD.st === "Quero") ADD.st = ""; } else if (d.st === "Quero") { ADD.st = ADD.st === "Quero" ? "" : "Quero"; if (ADD.st) ADD.tem = false; } else ADD.st = ADD.st === d.st ? "" : d.st; return render();
@@ -713,7 +770,7 @@ document.addEventListener("click", async e => {
     case "saveadd": { keepDraft(); const ti = (ADD.ti || "").trim(); if (!ti) return toast("O título é obrigatório"); const id = newId("X"), st = ADD.st || "", tem = ADD.tem !== false && st !== "Quero";
       const b = { id, tp: "F", ti: ti.slice(0, 200), au: (ADD.au || "").trim().slice(0, 160), ed: (ADD.ed || "").trim().slice(0, 200), projs: ADD.proj ? [ADD.proj] : [], tr: (ADD.cat || "").trim().slice(0, 80) || "Sem categoria", dt: "", why: "", st0: "", ts: Date.now() };
       if (ADD.isbn) b.isbn = ADD.isbn; if (ADD.capa) b.capa = ADD.capa;
-      put("extras", id, b); const p = { status: st, tem }; if (st === "Lendo") p.ini = today(); if (st === "Lido") p.fim = today(); setEst(id, p); ADD = {}; toast("Adicionado"); return go("livro", id); }
+      put("extras", id, b); const p = { status: st, tem }; if (ADD.pags > 0 && ADD.pags < 20000) p.pags = Math.round(ADD.pags); if (st === "Lendo") p.ini = today(); if (st === "Lido") p.fim = today(); setEst(id, p); ADD = {}; toast("Adicionado"); return go("livro", id); }
     // trilhas
     case "trilha-nova": TR = { id: "", proj: d.p || (projetos()[0] || {}).id, nome: "", para: "", itens: [] }; return go("trilha-editar");
     case "trilha-editar": { const t0 = trilha(d.id); TR = { ...t0, itens: [...t0.itens], q: "" }; return go("trilha-editar"); }
@@ -740,6 +797,10 @@ document.addEventListener("click", async e => {
     case "apagaprojeto": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("projetos", d.id, { ...(S.projetos[d.id] || {}), id: d.id, apagado: true }); toast("Projeto apagado"); return go("inicio");
     // configurações
     case "pfimg": { const k = d.k === "foto" ? "foto" : "capa", f = $("#pffile"); if (!f) return; f.value = ""; f.onchange = () => { const file = f.files[0]; if (!file) return; if (!/^image\//.test(file.type) || file.size > 25e6) return toast("Escolha uma imagem de até 25 MB"); abrirCorte(URL.createObjectURL(file), k, true, url => { put("perfil", "me", Object.assign({}, perfil(), { [k]: url })); toast(k === "foto" ? "Foto trocada" : "Capa trocada"); }); }; return f.click(); }
+    case "progabre": V.progAberto = true; return render();
+    case "pmodo": { setEst(d.id, { pmodo: d.v === "pct" ? "pct" : "pag" }); return; }
+    case "usasug": { const e0 = S.est[d.id] || {}; if (e0.pagsSug) salvaProg(d.id, { pags: +e0.pagsSug }); return; }
+    case "progmais": { const e0 = S.est[d.id] || {}, n = Math.max(0, (+e0.pag || 0) + (+d.n || 0)); salvaProg(d.id, { pag: e0.pags ? Math.min(+e0.pags, n) : n }); return; }
     case "tematroca": { const v = escuro() ? "claro" : "escuro"; PREF.tema = v; ls.set("pk-tema", v); aplicaTema(); toast(v === "escuro" ? "Tema escuro" : "Tema claro"); return render(); }
     case "tema": PREF.tema = d.v; ls.set("pk-tema", d.v); aplicaTema(); return render();
     case "capas": PREF.capas = !PREF.capas; ls.set("pk-capas", PREF.capas ? "1" : "0"); return render();
@@ -769,6 +830,7 @@ document.addEventListener("input", e => {
   if (el.id === "gq") { V.q.g = el.value; clearTimeout(debounce); debounce = setTimeout(() => { const r = $("#gres"); if (r) r.innerHTML = buscaRes(); }, 150); }
   if (el.id === "nq") { V.q.n = el.value; clearTimeout(debounce); debounce = setTimeout(render, 150); }
   if (el.id === "tr-q" && TR) { keepTr(); TR.q = el.value; clearTimeout(debounce); debounce = setTimeout(render, 150); }
+  if (el.dataset && el.dataset.a === "prog" && el.type === "range") { const c = el.closest(".prog"); const b2 = c && c.querySelector(".disp"); if (b2) b2.textContent = el.value + "%"; const n = c && c.querySelector('input[type=number][data-k=pct]'); if (n) n.value = el.value; }
   if (el.id === "pj-nome") { keepPj(); const s = $(".disp", el.closest(".narrow")); if (s) s.textContent = el.value || "Nome do projeto"; }
 });
 document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && t.parentElement && t.parentElement.classList.contains("cover")) { const c = t.parentElement; t.remove(); c.insertAdjacentHTML("beforeend", `<span class="ci">·</span>`); } }, true);
@@ -778,6 +840,10 @@ document.addEventListener("change", e => {
   if (el.id === "sortf") { V.sort = el.value; return render(); }
   if (el.dataset.a === "data") return setEst(el.dataset.id, { [el.dataset.k]: /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : "" });
   if (el.dataset.a === "edicao") { setEst(el.dataset.id, { edicao: el.value.trim().slice(0, 200) }); return toast("Edição salva"); }
+  if (el.dataset.a === "prog") { const k = el.dataset.k, max = k === "pct" ? 100 : 20000, v = Math.max(0, Math.min(max, Math.round(+el.value || 0)));
+    const p = { [k]: v }; if (k === "pct") p.pmodo = "pct"; else p.pmodo = "pag";
+    const e0 = S.est[el.dataset.id] || {}; if (k === "pag" && e0.pags && v > e0.pags) p.pag = +e0.pags;
+    return salvaProg(el.dataset.id, p); }
 });
 
 /* ---------- início ---------- */
