@@ -21,7 +21,7 @@ const UI = {
   inicio: "M4 20V10l8-6 8 6v10h-5v-6H9v6z", buscar: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", add: "M12 5v14M5 12h14",
   notas: "M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6", perfil: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6",
   compras: "M6 8h12l-1 12H7zM9 8a3 3 0 0 1 6 0", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7", x: "M6 6l12 12M18 6L6 18",
-  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1",
+  gear: "M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", sol: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
   edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4", lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3", down: "M12 4v11M7 10l5 5 5-5M5 20h14",
   up: "M12 20V9M7 14l5-5 5 5M5 4h14", copy: "M8 8h11v12H8zM5 16V4h11", img: "M4 5h16v14H4zM4 15l5-5 5 5 3-3 3 3", out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
   moon: "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z", scan: "M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8",
@@ -47,8 +47,9 @@ const V = { auth: false, route: ["inicio"], q: {}, st: "", sort: "ord", tipo: {}
 const PREF = { tema: ls.get("pk-tema") || "auto", capas: ls.get("pk-capas") !== "0" };
 let ADD = {}, TR = null, scan = null, zxingP = null;
 
+const escuro = () => PREF.tema === "escuro" || (PREF.tema === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
 function aplicaTema() {
-  const dark = PREF.tema === "escuro" || (PREF.tema === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = escuro();
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   const m = $('meta[name="theme-color"]'); if (m) m.content = dark ? "#120C24" : "#F0EEE9";
 }
@@ -148,7 +149,7 @@ function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/");
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
 addEventListener("hashchange", () => { stopScan(); readHash(); render(); scrollTo(0, 0); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
-const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "perfil", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", "marcar-tenho": "perfil" };
+const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", "marcar-tenho": "config" };
 
 let toastT;
 function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
@@ -524,9 +525,9 @@ function perfilView() {
   const grafMes = `<div class="card" style="padding:18px 16px 14px"><div class="mchart" role="img" aria-label="Livros lidos por mês em ${ANO}: ${MES.map((m, i) => m + " " + porMes[i]).join(", ")}">${porMes.map((n, i) => `<div class="mcol${i > mesAtual ? " fut" : ""}"><span class="mv">${n || ""}</span><span class="mb"><i style="height:${n ? Math.max(6, n / maxM * 100) : 0}%"></i></span><span class="ml">${MES[i]}</span></div>`).join("")}</div><p class="small muted" style="margin:10px 0 0">${la.length ? `Média de ${(la.length / (mesAtual + 1)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por mês até agora.` : "Quando você marcar um livro como Lido, ele aparece no mês em que terminou."}</p></div>`;
   const estante = `<div class="card" style="padding:16px 18px"><div class="between" style="align-items:baseline"><span><b class="disp" style="font-size:34px">${naoLidos.length}</b> <span class="muted small">${naoLidos.length === 1 ? "livro seu ainda não lido" : "livros seus ainda não lidos"}</span></span>${naoLidos.length > 4 ? `<button class="link" data-a="go" data-r="estante">Ver todos</button>` : ""}</div>${naoLidos.length ? `<div class="list" style="margin-top:6px">${naoLidos.slice(0, 4).map(bookRow).join("")}</div>` : `<p class="small muted" style="margin:8px 0 0">Tudo o que você tem já foi lido. Ou ainda não marcou “Tenho” nos seus livros.</p>`}</div>`;
   const stat = (n, t, cor) => `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px"><b class="disp" style="font-size:34px${cor ? ";color:" + cor : ""}">${n}</b><span class="small muted" style="text-align:center">${t}</span></div>`;
-  return `<div class="pcover" style="${pf.capa ? `background-image:url('${esc(safeImg(pf.capa))}')` : ""}"><button class="iconbtn" data-a="go" data-r="config" aria-label="Configurações" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:rgb(27 18 56/.45);border:0;color:#fff">${svg(UI.gear)}</button></div>
+  return `<div class="pcover" style="${pf.capa ? `background-image:url('${esc(safeImg(pf.capa))}')` : ""}"><button class="iconbtn" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}" title="${escuro() ? "Tema claro" : "Tema escuro"}" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:rgb(27 18 56/.45);border:0;color:#fff">${svg(escuro() ? UI.sol : UI.moon)}</button></div>
   <div class="phead"><div class="avatar big" style="${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(120, "#C9F05C", "#1B1238", "#6D3DF2")}</div>
-    <div class="pact"><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="perfil-editar">Editar perfil</button></div>
+    <div class="pact"><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="perfil-editar">Editar perfil</button><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="config">${svg(UI.gear, "i")} Configurações</button></div>
     <div class="pinfo"><h1 class="disp" style="font-size:32px">${esc(pf.nome)}</h1>${pf.usuario ? `<p class="muted" style="margin:4px 0 0">${esc(pf.usuario)}</p>` : ""}${pf.bio ? `<p style="margin:8px 0 0;max-width:560px">${esc(pf.bio)}</p>` : ""}</div></div>
   ${syncMsg ? offline() : ""}
   <div class="card pstats">${stat(la.length, `lidos em ${ANO}${meta && pf.mostrarMeta ? ` · meta ${meta}` : ""}`)}${stat(P.length, "projetos ativos")}${stat(lendo, "lendo agora", "var(--acc)")}${stat(quero().length, "na lista de compras")}</div>
@@ -639,12 +640,12 @@ const notFound = () => `${top("Não encontrado", { back: 1 })}<p class="muted">E
 /* ---------- shell ---------- */
 function sideHtml() {
   const r = TAB_OF[V.route[0]] || "inicio", P = projetos(), item = (k, ic, n) => `<button data-a="go" data-r="${k}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(ic, "i")}${n}</button>`;
-  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("notas", UI.notas, "Notas")}${item("compras", UI.compras, "Compras")}${item("perfil", UI.perfil, "Perfil")}</nav>
+  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("notas", UI.notas, "Notas")}${item("compras", UI.compras, "Compras")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}</nav>
   <div class="plist"><span class="kicker muted" style="padding:0 12px 6px">Projetos</span>${P.map(p => `<button data-a="projeto" data-id="${esc(p.id)}" style="${V.route[0] === "projeto" && V.route[1] === p.id ? "background:var(--soft)" : ""}"><i style="--c:${esc(p.cor)}"></i>${esc(p.nome)}</button>`).join("")}<button data-a="go" data-r="projeto-novo" style="color:var(--mut)">+ Novo projeto</button></div>
   <button class="btn lime wide" data-a="go" data-r="adicionar">${svg(UI.add, "i")} Adicionar livro</button>`;
 }
 function navHtml() {
-  const r = TAB_OF[V.route[0]] || "inicio";
+  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0;
   return [["inicio", "Início", UI.inicio], ["buscar", "Buscar", UI.buscar], ["adicionar", "Adicionar livro", UI.add], ["notas", "Notas", UI.notas], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" aria-label="${n}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}</button>`).join("");
 }
 function render() {
@@ -736,6 +737,7 @@ document.addEventListener("click", async e => {
       V.draftPj = null; toast(D._for ? "Projeto salvo" : "Projeto criado"); if (D._for) return back(); history.replaceState(null, "", "#projeto/" + pid); V.route = ["projeto", pid]; return render(); }
     case "apagaprojeto": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("projetos", d.id, { ...(S.projetos[d.id] || {}), id: d.id, apagado: true }); toast("Projeto apagado"); return go("inicio");
     // configurações
+    case "tematroca": { const v = escuro() ? "claro" : "escuro"; PREF.tema = v; ls.set("pk-tema", v); aplicaTema(); toast(v === "escuro" ? "Tema escuro" : "Tema claro"); return render(); }
     case "tema": PREF.tema = d.v; ls.set("pk-tema", d.v); aplicaTema(); return render();
     case "capas": PREF.capas = !PREF.capas; ls.set("pk-capas", PREF.capas ? "1" : "0"); return render();
     case "info-senha": return toast("Para trocar, mude APP_PASSWORD na Vercel. Isso também encerra todas as sessões.");

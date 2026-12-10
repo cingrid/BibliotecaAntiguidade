@@ -148,7 +148,7 @@ body.out main{max-width:none;width:100%;padding:0;margin:0}
 .avatar svg{width:100%;height:100%}
 .avatar.big{flex:none}
 .phead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-top:-48px;position:relative}
-.phead .pact{margin-left:auto;padding-bottom:4px}
+.phead .pact{margin-left:auto;padding-bottom:4px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .phead .pinfo{flex-basis:100%}
 .pstats{margin-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 6px}
 .pstats > div + div{border-left:1px solid var(--line)}
