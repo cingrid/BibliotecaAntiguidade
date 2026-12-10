@@ -340,3 +340,14 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .progopen svg{flex:none}
 .pgmais{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
 .pgmais .chip{justify-content:center;padding:0 4px;white-space:nowrap}
+
+/* espaço entre seções no computador */
+@media (min-width:960px){
+  .sec{margin-top:44px}
+  .sec-h{margin-bottom:16px}
+  .wide2 > .sec{margin-top:44px}
+}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.pill.br{background:#E6F4EA;color:#1F7A3D;flex:none}
+:root[data-theme=dark] .pill.br{background:rgb(70 200 120/.18);color:#8BE0A8}
+.tcard{padding:18px 20px;min-height:132px;justify-content:space-between}

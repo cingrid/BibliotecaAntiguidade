@@ -81,6 +81,7 @@ const capaDe = b => safeUrl((S.est[b.id] || {}).capa || b.capa);
 const contar = L => { const c = { Lido: 0, Lendo: 0, Tenho: 0, Quero: 0, Tem: 0 }; L.forEach(b => { const s = stOf(b); if (s in c) c[s]++; if (temOf(b)) c.Tem++; }); return c; };
 const semLer = () => all().filter(b => temOf(b) && stOf(b) !== "Lido").sort((a, b) => (stOf(a) === "Lendo" ? 0 : 1) - (stOf(b) === "Lendo" ? 0 : 1) || a.ti.localeCompare(b.ti, "pt"));
 const lidosSemTenho = () => all().filter(b => stOf(b) === "Lido" && !temOf(b)).sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
+const EDITORAS_BR = /companhia das letras|penguin.companhia|todavia|editora 34|^34\b|autentica|ubu|martins fontes|record|rocco|intrinseca|zahar|cosac|relicario|ayine|carambaia|antofagica|l ?& ?pm|hedra|unesp|perspectiva|iluminuras|globo livros|biblioteca azul|alfaguara|fosforo|mundareu|dba|tinta.da.china brasil|boitempo|expressao popular|sextante|suma|nova fronteira|objetiva|editora nos|moinhos|patua|7letras|edusp|editora ufmg|vozes|paulus|loyola|bertrand brasil|jose olympio|civilizacao brasileira|nova aguilar|estacao liberdade|grua|elefante|instante|arqueiro|darkside|aleph|seguinte|harpercollins brasil|principis/;
 const lidosAno = () => all().filter(b => stOf(b) === "Lido" && String((S.est[b.id] || {}).fim || "").startsWith(ANO));
 const perfil = () => Object.assign({ nome: "Ingrid", usuario: "", bio: "", meta: 0, mostrarMeta: true }, S.perfil.me || {});
 
@@ -158,7 +159,8 @@ function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.c
 /* ---------- peças de interface ---------- */
 function cover(b, w, h) {
   const url = capaDe(b), c = corDe(b);
-  return `<span class="cover" style="--c:${esc(c)};width:${w}px;height:${h}px;font-size:${Math.max(10, Math.round(w / 6))}px">${url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : w < 64 ? `<span class="ci">${esc(String(b.ti).replace(/^(O|A|Os|As)\s+/i, "").charAt(0).toUpperCase())}</span>` : `<span class="ct"><small>${esc(String(b.au || "").split(/[,;(]/)[0])}</small><b>${esc(b.ti)}</b></span>`}</span>`;
+  const ini = String(b.ti || "?").replace(/^(O|A|Os|As)\s+/i, "").charAt(0).toUpperCase();
+  return `<span class="cover" data-l="${esc(ini)}" style="--c:${esc(c)};width:${w}px;height:${h}px;font-size:${Math.max(10, Math.round(w / 6))}px">${url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : w < 64 ? `<span class="ci">${esc(String(b.ti).replace(/^(O|A|Os|As)\s+/i, "").charAt(0).toUpperCase())}</span>` : `<span class="ct"><small>${esc(String(b.au || "").split(/[,;(]/)[0])}</small><b>${esc(b.ti)}</b></span>`}</span>`;
 }
 const pill = s => s ? `<span class="pill ${esc(s)}">${esc(s)}</span>` : "";
 /* Progresso de leitura: páginas (pag de pags) ou porcentagem direta (pmodo "pct", para e-book e audiolivro). */
@@ -352,9 +354,9 @@ async function buscaCapa(b) {
   try {
     const isbn = (S.est[b.id] || {}).isbn || b.isbn;
     let url = "";
-    if (isbn) { const r = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=cover_i&limit=1`); const j = await r.json(); const id = j.docs && j.docs[0] && j.docs[0].cover_i; if (id) url = `https://covers.openlibrary.org/b/id/${+id}-M.jpg`; }
+    if (isbn) { const r = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=cover_i&limit=1`); const j = await r.json(); const id = j.docs && j.docs[0] && j.docs[0].cover_i; if (id) url = `https://covers.openlibrary.org/b/id/${+id}-M.jpg?default=false`; }
     if (!url) { const ti = String(b.ti).split(/[(:;]/)[0].trim(), au = String(b.au || "").split(/[,;(]/)[0].trim();
-      const r = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(ti)}${au && !/an[oô]nimo|v[aá]rios/i.test(au) ? "&author=" + encodeURIComponent(au) : ""}&fields=cover_i&limit=1`); const j = await r.json(); const id = j.docs && j.docs[0] && j.docs[0].cover_i; if (id) url = `https://covers.openlibrary.org/b/id/${+id}-M.jpg`; }
+      const r = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(ti)}${au && !/an[oô]nimo|v[aá]rios/i.test(au) ? "&author=" + encodeURIComponent(au) : ""}&fields=cover_i&limit=1`); const j = await r.json(); const id = j.docs && j.docs[0] && j.docs[0].cover_i; if (id) url = `https://covers.openlibrary.org/b/id/${+id}-M.jpg?default=false`; }
     setEst(b.id, url ? { capa: url } : { capaT: 1 });
   } catch (e) {}
 }
@@ -381,7 +383,7 @@ function livroView(id) {
   <label class="field" style="margin-top:12px">Edição que tenho<input type="text" data-a="edicao" data-id="${esc(b.id)}" value="${esc(e.edicao || "")}" placeholder="Tradutor, editora" maxlength="200"></label>
   ${info.length ? `<div class="card" style="margin-top:14px;padding:4px 16px">${info.map(([k, v]) => `<div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line2)"><span class="small muted" style="font-weight:600">${esc(k)}</span><span style="font-size:15px">${esc(v)}</span></div>`).join("")}</div>` : ""}
   </div><div>
-  ${T.length ? `<div class="sec"><div class="sec-h"><h2>Nas trilhas</h2></div><div class="grid2">${T.map((t, i) => { const it = t.itens.map(byId).filter(Boolean), lid = it.filter(x => stOf(x) === "Lido").length; return `<button data-a="trilha" data-id="${esc(t.id)}" class="${i === 0 ? "dark" : "card"}" style="text-align:left;padding:14px;display:flex;flex-direction:column;gap:8px;color:${i === 0 ? "" : "var(--ink)"};border-radius:20px"><span class="disp" style="font-size:20px;font-weight:700;line-height:1.05">${esc(t.nome)}</span><span class="bar" style="height:5px;background:${i === 0 ? "rgb(255 255 255/.15)" : ""}"><i style="width:${it.length ? lid / it.length * 100 : 0}%;background:${i === 0 ? "var(--lime)" : "var(--acc)"}"></i></span><span class="small" style="opacity:.8">${lid} de ${it.length}</span></button>`; }).join("")}</div></div>` : ""}
+  ${T.length ? `<div class="sec"><div class="sec-h"><h2>Nas trilhas</h2></div><div class="tgrid">${T.map((t, i) => { const it = t.itens.map(byId).filter(Boolean), lid = it.filter(x => stOf(x) === "Lido").length; return `<button data-a="trilha" data-id="${esc(t.id)}" class="${i === 0 ? "dark" : "card"} tcard" style="text-align:left;display:flex;flex-direction:column;gap:10px;color:${i === 0 ? "" : "var(--ink)"};border-radius:22px"><span class="small" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7">Trilha</span><span class="disp" style="font-size:clamp(22px,2vw,28px);font-weight:700;line-height:1.05">${esc(t.nome)}</span><span class="bar" style="height:8px;background:${i === 0 ? "rgb(255 255 255/.15)" : ""}"><i style="width:${it.length ? lid / it.length * 100 : 0}%;background:${i === 0 ? "var(--lime)" : "var(--acc)"}"></i></span><span class="small" style="opacity:.8">${lid} de ${it.length}</span></button>`; }).join("")}</div></div>` : ""}
   ${sobre.length ? `<div class="sec"><div class="sec-h"><h2>Estuda estas obras</h2></div><div class="card list">${sobre.map(bookRow).join("")}</div></div>` : ""}
   ${estudos.length ? `<div class="sec"><div class="sec-h"><h2>Estudos sobre esta obra</h2></div><div class="card list">${estudos.map(bookRow).join("")}</div></div>` : ""}
   <div class="sec" id="anot"><div class="sec-h"><h2>Anotações</h2></div><div style="display:flex;flex-direction:column;gap:12px">${notas.map(n => noteHtml(n, false)).join("")}
@@ -497,7 +499,7 @@ function buscaAddRes(d) {
   const loc = (d.loc || []).map(byId).filter(Boolean);
   const res = d.res || [];
   return (loc.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Já na sua biblioteca</p>${loc.map(b => `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span>${pills(b)}</button>`).join("")}</div>` : "")
-    + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para preencher</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span>${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span></button>`).join("")}</div>`
+    + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para preencher</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span>${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span>${r.br ? `<span class="pill br">Edição BR</span>` : ""}</button>`).join("")}</div>`
       : d.res && !d.busy ? `<p class="muted small" style="margin:10px 0 0">${d.falhou ? "As bases de livros não responderam. Confira a internet e tente de novo." : "Nada encontrado nas bases. Tente o título com a autoria (ex.: “Eros Anne Carson”) ou preencha à mão."}</p>` : "");
 }
 async function buscaLivros(q) {
@@ -511,24 +513,29 @@ async function buscaLivros(q) {
   const out = [], seen = new Map(), palavras = nq.split(/\s+/).filter(Boolean);
   let ord = 0, falhas = 0;
   const addR = r => {
-    if (!r.ti) return; const k = norm(r.ti + "|" + (r.au || "").split(",")[0]);
+    if (!r.ti) return; const k = norm(r.ti + "|" + (r.au || "").split(",")[0]) + (/^97[89](85|65)/.test(r.isbn || "") ? "|br" : "");
     const nt = norm(r.ti), na = norm(r.au || "");
-    let sc = 0;
-    if (nt === nq || nt.split(":")[0].trim() === nq) sc += 60; else if (nt.startsWith(nq)) sc += 40; else if (palavras.every(w => nt.includes(w))) sc += 25;
-    if (palavras.every(w => na.includes(w))) sc += 30; else if (palavras.some(w => w.length > 2 && na.includes(w))) sc += 8;
-    if (r.pt) sc += 14; if (r.capa) sc += 6; if (r.au) sc += 3; if (r.isbn) sc += 2;
+    /* edição brasileira: ISBN 978-85/978-65 ou editora do Brasil */
+    r.br = /^97[89](85|65)/.test(r.isbn || "") || EDITORAS_BR.test(norm(r.ed || ""));
+    if (!r.capa && r.isbn) r.capa = `https://covers.openlibrary.org/b/isbn/${r.isbn}-M.jpg?default=false`;
+    let st = 0, sa = 0;
+    if (nt === nq || nt.split(":")[0].trim() === nq) st = 40; else if (nt.startsWith(nq)) st = 30; else if (palavras.every(w => nt.includes(w))) st = 20;
+    if (palavras.every(w => na.includes(w))) sa = 45; else if (palavras.some(w => w.length > 2 && na.includes(w))) sa = 8;
+    let sc = Math.max(st, sa) + Math.min(st, sa) / 3;
+    if (r.br) sc += 35; else if (r.pt) sc += 18;
+    if (r.capa) sc += 8; if (r.au) sc += 3; if (r.isbn) sc += 2;
     sc -= (ord++) * 0.05;
     const old = seen.get(k);
-    if (old) { old.sc = Math.max(old.sc, sc) + 2; if (!old.capa && r.capa) old.capa = r.capa; if (!old.isbn && r.isbn) old.isbn = r.isbn; if (!old.ed && r.ed) old.ed = r.ed; if (!old.pags && r.pags) old.pags = r.pags; return; }
+    if (old) { old.sc = Math.max(old.sc, sc) + 2; if (!old.capa && r.capa) old.capa = r.capa; if (!old.isbn && r.isbn) old.isbn = r.isbn; if (!old.ed && r.ed) old.ed = r.ed; if (r.br && !old.br) { old.br = true; old.sc += 35; } if (!old.pags && r.pags) old.pags = r.pags; return; }
     r.sc = sc; seen.set(k, r); out.push(r);
   };
   const isbn13 = ids => ((ids || []).find(x => x.type === "ISBN_13") || {}).identifier || "";
-  const g = extra => fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(extra.q)}&maxResults=20&printType=books&orderBy=relevance${extra.pt ? "&langRestrict=pt" : ""}`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "", pt: v.language === "pt", pags: +v.pageCount > 0 ? +v.pageCount : 0 }); })).catch(() => { falhas++; });
-  const ol = par => fetch(`https://openlibrary.org/search.json?${par}=${encodeURIComponent(q)}&limit=15&fields=title,author_name,publisher,first_publish_year,cover_i,isbn,language,number_of_pages_median`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg` : "", isbn: ((v.isbn || []).find(isIsbn) || ""), pt: (v.language || []).includes("por"), pags: +v.number_of_pages_median > 0 ? +v.number_of_pages_median : 0 }))).catch(() => { falhas++; });
-  await Promise.all([g({ q }), g({ q: "intitle:" + q }), g({ q, pt: 1 }), ol("q"), ol("title")]);
+  const g = extra => fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(extra.q)}&maxResults=20&printType=books&orderBy=relevance&country=BR${extra.pt ? "&langRestrict=pt" : ""}`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || (v.imageLinks || {}).smallThumbnail || "").replace(/^http:/, "https:").replace("&edge=curl", "")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "", pt: v.language === "pt", pags: +v.pageCount > 0 ? +v.pageCount : 0 }); })).catch(() => { falhas++; });
+  const ol = par => fetch(`https://openlibrary.org/search.json?${par}=${encodeURIComponent(q)}&limit=15&fields=title,author_name,publisher,first_publish_year,cover_i,isbn,language,number_of_pages_median`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg?default=false` : "", isbn: ((v.isbn || []).find(x => isIsbn(x) && /^97[89](85|65)/.test(x)) || (v.isbn || []).find(isIsbn) || ""), pt: (v.language || []).includes("por"), pags: +v.number_of_pages_median > 0 ? +v.number_of_pages_median : 0 }))).catch(() => { falhas++; });
+  await Promise.all([g({ q }), g({ q: "intitle:" + q }), g({ q: "inauthor:" + q, pt: 1 }), g({ q, pt: 1 }), ol("q"), ol("title"), ol("author")]);
   if (V.route[0] !== "adicionar") return;
   out.sort((x, y) => y.sc - x.sc);
-  ADD.busy = false; ADD.res = out.slice(0, 20); ADD.falhou = !out.length && falhas >= 5; render();
+  ADD.busy = false; ADD.res = out.slice(0, 20); ADD.falhou = !out.length && falhas >= 7; render();
 }
 function keepDraft() { [["ti", "a-ti"], ["au", "a-au"], ["ed", "a-ed"], ["isbn", "a-isbn"], ["cat", "a-cat"], ["q", "a-q"]].forEach(([k, id]) => { const el = $("#" + id); if (el) ADD[k] = el.value; }); }
 const loadZXing = () => zxingP || (zxingP = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"; sc.integrity = "sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB"; sc.crossOrigin = "anonymous"; sc.onload = () => window.ZXing ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); }));
@@ -560,7 +567,7 @@ async function lookup(isbn) {
   let info = null;
   try { const r = await fetch("https://brasilapi.com.br/api/isbn/v1/" + encodeURIComponent(isbn)); if (r.ok) { const j = await r.json(); if (j.title) info = { ti: j.title + (j.subtitle ? ": " + j.subtitle : ""), au: (j.authors || []).join(", "), ed: [j.publisher, j.year].filter(Boolean).join(", "), capa: safeUrl(j.cover_url) }; } } catch (e) {}
   if (!info) { try { const r = await fetch("https://www.googleapis.com/books/v1/volumes?q=isbn:" + encodeURIComponent(isbn)); if (r.ok) { const j = await r.json(); const v = j.items && j.items[0] && j.items[0].volumeInfo; if (v) info = { ti: v.title + (v.subtitle ? ": " + v.subtitle : ""), au: (v.authors || []).join(", "), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", "), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")) }; } } catch (e) {} }
-  if (!info) { try { const r = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=title,author_name,publisher,cover_i&limit=1`); const j = await r.json(); const v = j.docs && j.docs[0]; if (v) info = { ti: v.title, au: (v.author_name || []).join(", "), ed: (v.publisher || [])[0] || "", capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg` : "" }; } catch (e) {} }
+  if (!info) { try { const r = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=title,author_name,publisher,cover_i&limit=1`); const j = await r.json(); const v = j.docs && j.docs[0]; if (v) info = { ti: v.title, au: (v.author_name || []).join(", "), ed: (v.publisher || [])[0] || "", capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg?default=false` : "" }; } catch (e) {} }
   if (V.route[0] !== "adicionar") return;
   if (!info) { ADD.msg = "Não encontrei esse ISBN nas bases. Preencha à mão."; ADD.match = []; return render(); }
   Object.assign(ADD, info, { msg: "Encontrado. Confira os campos e salve." });
@@ -833,7 +840,8 @@ document.addEventListener("input", e => {
   if (el.dataset && el.dataset.a === "prog" && el.type === "range") { const c = el.closest(".prog"); const b2 = c && c.querySelector(".disp"); if (b2) b2.textContent = el.value + "%"; const n = c && c.querySelector('input[type=number][data-k=pct]'); if (n) n.value = el.value; }
   if (el.id === "pj-nome") { keepPj(); const s = $(".disp", el.closest(".narrow")); if (s) s.textContent = el.value || "Nome do projeto"; }
 });
-document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && t.parentElement && t.parentElement.classList.contains("cover")) { const c = t.parentElement; t.remove(); c.insertAdjacentHTML("beforeend", `<span class="ci">·</span>`); } }, true);
+document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.naturalWidth > 0 && t.naturalWidth < 4 && t.parentElement && t.parentElement.classList.contains("cover")) t.dispatchEvent(new Event("error")); }, true);
+document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && t.parentElement && t.parentElement.classList.contains("cover")) { const c = t.parentElement; t.remove(); c.insertAdjacentHTML("beforeend", `<span class="ci">${esc(c.dataset.l || "·")}</span>`); } }, true);
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "a-q") { e.preventDefault(); keepDraft(); buscaLivros(e.target.value); } });
 document.addEventListener("change", e => {
   const el = e.target;
