@@ -116,7 +116,7 @@ function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.c
 /* ---------- peças de interface ---------- */
 function cover(b, w, h) {
   const url = capaDe(b), c = corDe(b);
-  return `<span class="cover" style="--c:${esc(c)};width:${w}px;height:${h}px;font-size:${Math.max(10, Math.round(w / 6))}px">${url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : w < 64 ? `<span class="ci">${esc(String(b.ti).replace(/^(O|A|Os|As)\s+/i, "").charAt(0))}</span>` : `<span class="ct"><small>${esc(String(b.au || "").split(/[,;(]/)[0])}</small><b>${esc(b.ti)}</b></span>`}</span>`;
+  return `<span class="cover" style="--c:${esc(c)};width:${w}px;height:${h}px;font-size:${Math.max(10, Math.round(w / 6))}px">${url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : w < 64 ? `<span class="ci">${esc(String(b.ti).replace(/^(O|A|Os|As)\s+/i, "").charAt(0).toUpperCase())}</span>` : `<span class="ct"><small>${esc(String(b.au || "").split(/[,;(]/)[0])}</small><b>${esc(b.ti)}</b></span>`}</span>`;
 }
 const pill = s => s ? `<span class="pill ${esc(s)}">${esc(s)}</span>` : "";
 function bookRow(b) {
@@ -130,7 +130,7 @@ function top(title, opts = {}) {
   return `<div class="page-top">${opts.back ? `<div class="row" style="margin-bottom:12px"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${opts.backLabel ? `<span class="muted small" style="font-weight:600">${esc(opts.backLabel)}</span>` : ""}</div>` : ""}<div class="between"><h1 class="disp" style="font-size:${opts.size || 40}px">${esc(title)}</h1>${opts.right || ""}</div>${opts.sub ? `<p class="muted" style="margin:8px 0 0">${esc(opts.sub)}</p>` : ""}${syncMsg ? offline() : ""}</div>`;
 }
 const offline = () => `<div class="offline" role="status"><span style="width:32px;height:32px;border-radius:16px;background:#E0527E;display:flex;align-items:center;justify-content:center;flex:none;color:#fff">${svg(UI.wifi, "i")}</span><span style="flex:1;font-size:14px"><b>Sem conexão</b><span>Sua última mudança fica guardada neste aparelho. Tente de novo quando a internet voltar.</span></span></div>`;
-const formBar = (title, saveAction, saveLabel = "Salvar") => `<div class="page-top between" style="padding-bottom:6px"><button class="link" data-a="back" style="color:var(--mut)">Cancelar</button><b style="font-size:16px">${esc(title)}</b><button class="link" data-a="${saveAction}">${esc(saveLabel)}</button></div>`;
+const formBar = (title, saveAction, saveLabel = "Salvar") => `<div class="page-top between narrow" style="padding-bottom:6px"><button class="link" data-a="back" style="color:var(--mut)">Cancelar</button><b style="font-size:16px">${esc(title)}</b><button class="link" data-a="${saveAction}">${esc(saveLabel)}</button></div>`;
 
 /* ---------- login ---------- */
 function loginView() {
@@ -350,7 +350,7 @@ function comprasView() {
   <div class="seg" style="margin-top:16px"><button data-a="ctab" data-v="quero" aria-pressed="${tab === "quero"}">Quero comprar · ${quero().length}</button><button data-a="ctab" data-v="sug" aria-pressed="${tab === "sug"}">Sugestões · ${sugestoes().length}</button></div>
   ${tab === "sug" ? `<p class="muted small" style="margin:12px 0 0">Livros de prioridade 1 do catálogo que ainda não estão na sua estante.</p>` : ""}
   <div class="grid2 lg" style="margin-top:16px;grid-template-columns:${matchMedia("(min-width:960px)").matches ? "" : "1fr"}">${G.map(([ed, it], i) => `<div class="${i === 0 ? "dark" : "card"}" style="padding:16px 18px 8px;display:flex;flex-direction:column;align-self:start"><div class="between" style="padding-bottom:10px"><span class="disp" style="font-size:22px;font-weight:700">${esc(ed)}</span><span style="min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--lime);color:#1B1238;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center">${it.length}</span></div>${it.map(b => `<button data-a="livro" data-id="${esc(b.id)}" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid ${i === 0 ? "#3A2F63" : "var(--line2)"};font-size:14px"><span style="font-weight:600">${esc(b.ti)}</span><span style="opacity:.7;text-align:right">${esc(String(b.au).split(/[,;(]/)[0])}</span></button>`).join("")}</div>`).join("") || `<div class="card empty"><b class="disp">Lista vazia</b><span class="muted">Abra um livro e marque “Quero”: ele aparece aqui, agrupado pela editora.</span></div>`}</div>
-  ${L.length ? `<button class="btn wide" style="margin-top:16px" data-a="copylist">Copiar lista</button>` : ""}`;
+  ${L.length ? `<button class="btn wide wbtn" style="margin-top:16px" data-a="copylist">Copiar lista</button>` : ""}`;
 }
 
 /* ---------- adicionar ---------- */

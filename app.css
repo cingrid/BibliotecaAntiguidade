@@ -32,7 +32,8 @@ main{max-width:640px;margin:0 auto;padding:0 20px calc(110px + env(safe-area-ins
 .nav button{border:0;min-height:50px;border-radius:22px;background:transparent;color:#F0EEE9;display:flex;align-items:center;justify-content:center}
 .nav button[aria-current=page]{background:#F0EEE9;color:#1B1238}
 .nav button.add{background:var(--lime);color:#1B1238}
-.nav svg,.side svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i{width:20px;height:20px;flex:none}
+.nav svg,svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.out .nav{display:none}
 
 /* ---------- peças ---------- */
@@ -212,5 +213,6 @@ body.out .nav{display:none}
   .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
   .toast{bottom:30px}
   .narrow{max-width:640px}
+  .wbtn{max-width:320px}
 }
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
