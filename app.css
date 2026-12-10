@@ -294,7 +294,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .pills{display:inline-flex;gap:4px;flex:none}
 
 /* gráfico de lidos por mês */
-.mchart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:150px;align-items:end}
+.mchart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:170px;align-items:end}
+.gcard{display:flex;flex-direction:column}
 .mcol{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
 .mcol .mv{font-size:12px;font-weight:700;min-height:16px;color:var(--ink)}
 .mcol .mb{flex:1;width:100%;max-width:28px;display:flex;align-items:flex-end;border-bottom:3px solid var(--track);border-radius:0 0 3px 3px}
@@ -311,3 +312,21 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 .avcam{position:absolute;right:2px;bottom:2px;width:36px;height:36px;border-radius:18px;border:3px solid var(--bg);background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
 .avcam svg{width:18px;height:18px}
 @media (min-width:960px){ .mobonly{display:none} .avcam{width:42px;height:42px;border-radius:21px;right:6px;bottom:6px} }
+
+/* Perfil: gráfico e "Na estante" com a mesma altura no computador */
+@media (min-width:1200px){
+  .wide2.pst{align-items:stretch}
+  .wide2.pst > .sec{display:flex;flex-direction:column}
+  .wide2.pst > .sec > .card{flex:1}
+  .wide2.pst .gcard .mchart{flex:1;height:auto;min-height:200px}
+  .wide2.pst .mcol .mb{max-width:40px}
+}
+/* barra lateral mais compacta em telas baixas (notebook) */
+@media (min-width:960px) and (max-height:820px){
+  .side nav button{min-height:38px;font-size:14px}
+  .side{padding:18px 18px;gap:4px}
+  .side .brand{padding-bottom:10px}
+  .side .plist{margin-top:8px;padding-top:8px}
+  .side .plist button{min-height:34px}
+}
+.side{scrollbar-width:thin}
