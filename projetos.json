@@ -1,0 +1,51 @@
+{
+ "projetos": [
+  {
+   "id": "antiguidade",
+   "nome": "Antiguidade",
+   "sub": "Do Gilgámesh a Boécio",
+   "cor": "#6D3DF2",
+   "icone": "ant",
+   "org": "cat",
+   "catLabel": "Tradições"
+  },
+  {
+   "id": "escritoras",
+   "nome": "Escritoras",
+   "sub": "Autoras contemporâneas e clássicas, com crítica social e feminismo.",
+   "cor": "#E0527E",
+   "icone": "esc",
+   "org": "cat",
+   "catLabel": "Categorias"
+  },
+  {
+   "id": "shakespeare",
+   "nome": "Shakespeare",
+   "sub": "As peças, começando por Macbeth.",
+   "cor": "#1F8A70",
+   "icone": "sha",
+   "org": "cat",
+   "catLabel": "Gêneros"
+  }
+ ],
+ "livros": {
+  "R01": {
+   "projs": [
+    "antiguidade",
+    "escritoras"
+   ],
+   "trp": {
+    "escritoras": "Contemporâneas"
+   }
+  },
+  "R02": {
+   "projs": [
+    "antiguidade",
+    "shakespeare"
+   ],
+   "trp": {
+    "shakespeare": "Tragédias"
+   }
+  }
+ }
+}

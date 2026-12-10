@@ -1,0 +1,16 @@
+{
+  "name": "Pinakes",
+  "short_name": "Pinakes",
+  "description": "Biblioteca pessoal organizada em projetos de leitura.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F0EEE9",
+  "theme_color": "#6D3DF2",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
