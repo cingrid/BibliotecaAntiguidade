@@ -175,7 +175,7 @@ function inicio() {
   <div class="row"><button class="iconbtn" data-a="go" data-r="compras" aria-label="Compras">${svg(UI.compras)}</button><button data-a="go" data-r="perfil" aria-label="Perfil" class="avatar" style="width:48px;height:48px;border:0;${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(48, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div></div>
   ${syncMsg ? offline() : ""}
   <div class="wide2" style="margin-top:20px"><div><div class="${lendo.length > 1 ? "hscroll" : ""}" style="${lendo.length > 1 ? "" : ""}">${cont}</div>${prox}</div>
-  <div class="sec" style="margin-top:${matchMedia("(min-width:960px)").matches ? 0 : 28}px"><div class="sec-h"><h2>Seus projetos</h2><button class="link" data-a="go" data-r="projeto-novo">+ Novo</button></div><div style="display:flex;flex-direction:column;gap:12px">${P.map(projCard).join("")}</div></div></div>`;
+  <div class="sec" style="margin-top:${matchMedia("(min-width:1200px)").matches ? 0 : 28}px"><div class="sec-h"><h2>Seus projetos</h2><button class="link" data-a="go" data-r="projeto-novo">+ Novo</button></div><div style="display:flex;flex-direction:column;gap:12px">${P.map(projCard).join("")}</div></div></div>`;
 }
 
 /* ---------- projeto ---------- */

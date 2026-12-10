@@ -35,6 +35,7 @@ main{max-width:640px;margin:0 auto;padding:0 20px calc(110px + env(safe-area-ins
 svg.i{width:20px;height:20px;flex:none}
 .nav svg,svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.out .nav{display:none}
+body.out main{max-width:none;width:100%;padding:0;margin:0}
 
 /* ---------- peças ---------- */
 .row{display:flex;align-items:center;gap:10px}
@@ -108,8 +109,8 @@ body.out .nav{display:none}
 .proj{display:flex;align-items:center;gap:14px;padding:12px;border-radius:24px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-align:left;width:100%}
 .picon{width:72px;height:72px;border-radius:18px;background:var(--c);flex:none;display:flex;align-items:center;justify-content:center}
 .picon svg{width:44px;height:44px;fill:none;stroke:rgb(255 255 255/.92);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
-.proj .t{flex:1;display:flex;flex-direction:column;gap:3px}
-.proj .t b{font-size:26px}
+.proj .t{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.proj .t b{font-size:clamp(20px,2.2vw,26px);overflow-wrap:anywhere}
 .ring text{font-family:"DM Sans",sans-serif;font-weight:800}
 .hero{position:relative;overflow:hidden;background:var(--c);color:#fff;border-radius:0 0 32px 32px;margin:0 -20px;padding:calc(14px + env(safe-area-inset-top,0px)) 20px 26px}
 .bgicon{position:absolute;right:-40px;top:20px;width:230px;height:230px;fill:none;stroke:rgb(255 255 255/.16);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -207,12 +208,14 @@ body.out .nav{display:none}
   .grid-proj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .grid-proj .proj{flex-direction:column;align-items:flex-start;padding:18px}
   .grid-proj .proj .picon{width:100%;height:120px}
-  .wide2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
-  .wide2 > *{margin-top:0}
   .grid2.lg{grid-template-columns:repeat(3,minmax(0,1fr))}
   .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
   .toast{bottom:30px}
   .narrow{max-width:640px}
   .wbtn{max-width:320px}
+}
+@media (min-width:1200px){
+  .wide2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+  .wide2 > *{margin-top:0}
 }
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
