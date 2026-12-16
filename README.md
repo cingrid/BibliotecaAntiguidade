@@ -36,6 +36,11 @@ Feito para o celular primeiro, com layout próprio para o computador (menu later
 
 As chaves `ba:est`, `ba:notas` e `ba:extras` são as mesmas da versão anterior: nada foi migrado nem apagado.
 
+## Estante física
+
+- A tela **Estante física** (`#fisica`) mostra todo livro marcado como "Tenho" (`tem: true` em `ba:est`). Não há coleção nova no banco; `temEm` guarda quando o livro entrou, para a ordem na prateleira.
+- **Colocar livros** (`#colocar`) lê um código de barras atrás do outro. Se o livro já estiver no catálogo, só marca "Tenho"; se parecer repetido, pergunta antes.
+
 ## Segurança
 
 - Senha única na variável `APP_PASSWORD` (Vercel). Comparação em tempo constante.
