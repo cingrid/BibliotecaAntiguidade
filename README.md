@@ -14,6 +14,8 @@ Feito para o celular primeiro, com layout próprio para o computador (menu later
 ├── api/_auth.js          ← sessão (token assinado), limite de tentativas, cliente do Redis
 ├── api/sessao.js         ← recebe a senha uma vez e devolve o token; "sair de todos os aparelhos"
 ├── api/dados.js          ← lê e grava os dados pessoais no Upstash Redis; exige o token
+├── api/livros.js         ← busca de edições por ISBN ou texto; exige o token
+├── api/_livros.js        ← as fontes de livros e a regra de juntar por ISBN
 ├── sw.js                 ← service worker: abre o app sem internet
 ├── vercel.json           ← cabeçalhos de segurança (CSP, HSTS, etc.)
 ├── manifest.webmanifest  ← instalar como app no celular
@@ -41,6 +43,12 @@ As chaves `ba:est`, `ba:notas` e `ba:extras` são as mesmas da versão anterior:
 - A tela **Estante física** (`#fisica`) mostra todo livro marcado como "Tenho" (`tem: true` em `ba:est`). Não há coleção nova no banco; `temEm` guarda quando o livro entrou, para a ordem na prateleira.
 - **Colocar livros** (`#colocar`) lê um código de barras atrás do outro. Se o livro já estiver no catálogo, só marca "Tenho"; se parecer repetido, pergunta antes.
 
+## Busca de livros
+
+- O app chama só `/api/livros` (`?isbn=` ou `?q=`). O servidor consulta Martins Fontes Paulista (livraria), BrasilAPI, Google Books e Open Library.
+- Um ISBN é uma edição: a capa pelo ISBN só vale se a fonte responder com o mesmo ISBN. A busca por texto devolve uma linha por edição, com as brasileiras primeiro.
+- `capaI` (em `ba:est`) guarda o ISBN cuja capa já foi conferida. Livros com ISBN e sem `capaI` são conferidos de novo ao abrir a ficha ou a estante.
+
 ## Segurança
 
 - Senha única na variável `APP_PASSWORD` (Vercel). Comparação em tempo constante.
@@ -61,3 +69,4 @@ As chaves `ba:est`, `ba:notas` e `ba:extras` são as mesmas da versão anterior:
 
 - `APP_PASSWORD` — a senha do app.
 - `KV_REST_API_URL` e `KV_REST_API_TOKEN` — criadas pela integração do Upstash.
+- `GOOGLE_BOOKS_KEY` — opcional. Sem ela, o Google Books costuma recusar as consultas por cota.

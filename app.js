@@ -81,14 +81,13 @@ const capaDe = b => safeUrl((S.est[b.id] || {}).capa || b.capa);
 const contar = L => { const c = { Lido: 0, Lendo: 0, Tenho: 0, Quero: 0, Tem: 0 }; L.forEach(b => { const s = stOf(b); if (s in c) c[s]++; if (temOf(b)) c.Tem++; }); return c; };
 const semLer = () => all().filter(b => temOf(b) && stOf(b) !== "Lido").sort((a, b) => (stOf(a) === "Lendo" ? 0 : 1) - (stOf(b) === "Lendo" ? 0 : 1) || a.ti.localeCompare(b.ti, "pt"));
 const lidosSemTenho = () => all().filter(b => stOf(b) === "Lido" && !temOf(b)).sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
-const EDITORAS_BR = /companhia das letras|penguin.companhia|todavia|editora 34|^34\b|autentica|ubu|martins fontes|record|rocco|intrinseca|zahar|cosac|relicario|ayine|carambaia|antofagica|l ?& ?pm|hedra|unesp|perspectiva|iluminuras|globo livros|biblioteca azul|alfaguara|fosforo|mundareu|dba|tinta.da.china brasil|boitempo|expressao popular|sextante|suma|nova fronteira|objetiva|editora nos|moinhos|patua|7letras|edusp|editora ufmg|vozes|paulus|loyola|bertrand brasil|jose olympio|civilizacao brasileira|nova aguilar|estacao liberdade|grua|elefante|instante|arqueiro|darkside|aleph|seguinte|harpercollins brasil|principis/;
 const lidosAno = () => all().filter(b => stOf(b) === "Lido" && String((S.est[b.id] || {}).fim || "").startsWith(ANO));
 const perfil = () => Object.assign({ nome: "Ingrid", usuario: "", bio: "", meta: 0, mostrarMeta: true }, S.perfil.me || {});
 
 /* ---------- servidor ---------- */
 /* Sessão: a senha só é enviada uma vez para /api/sessao, que devolve um token assinado (30 dias).
    O aparelho guarda só o token em pk-sess. */
-const SESS = "/api/sessao";
+const SESS = "/api/sessao", LIVROS = "/api/livros";
 function guardaToken(t) { if (t && typeof t.token === "string") { TOKEN = t.token; ls.set("pk-sess", JSON.stringify({ token: t.token, exp: t.exp })); } }
 function lerSessao() { try { const o = JSON.parse(ls.get("pk-sess") || "null"); return o && typeof o.token === "string" && (!o.exp || o.exp * 1000 > Date.now()) ? o.token : ""; } catch (e) { return ""; } }
 async function abrirSessao(senha) {
@@ -347,17 +346,24 @@ async function buscaPaginas(b) {
     setEst(b.id, n > 0 && n < 20000 ? { pagsSug: n } : { pagsT: 1 });
   } catch (err) {}
 }
+/* Capa. Com ISBN: só a capa daquela edição (capaI guarda o ISBN já conferido, e isso também troca
+   capas erradas que a versão antiga salvou pelo título). Sem ISBN: a capa mais provável pelo título. */
+const capaPronta = b => { const e = S.est[b.id] || {}, isbn = e.isbn || b.isbn; return isbn ? e.capaI === isbn : !!(capaDe(b) || e.capaT); };
 async function buscaCapa(b) {
   buscaPaginas(b);
-  if (!PREF.capas || capaDe(b) || capaTentada.has(b.id) || (S.est[b.id] || {}).capaT) return;
+  if (!PREF.capas || !TOKEN || capaPronta(b) || capaTentada.has(b.id)) return;
   capaTentada.add(b.id);
   try {
     const isbn = (S.est[b.id] || {}).isbn || b.isbn;
-    let url = "";
-    if (isbn) { const r = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=cover_i&limit=1`); const j = await r.json(); const id = j.docs && j.docs[0] && j.docs[0].cover_i; if (id) url = `https://covers.openlibrary.org/b/id/${+id}-M.jpg?default=false`; }
-    if (!url) { const ti = String(b.ti).split(/[(:;]/)[0].trim(), au = String(b.au || "").split(/[,;(]/)[0].trim();
-      const r = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(ti)}${au && !/an[oô]nimo|v[aá]rios/i.test(au) ? "&author=" + encodeURIComponent(au) : ""}&fields=cover_i&limit=1`); const j = await r.json(); const id = j.docs && j.docs[0] && j.docs[0].cover_i; if (id) url = `https://covers.openlibrary.org/b/id/${+id}-M.jpg?default=false`; }
-    setEst(b.id, url ? { capa: url } : { capaT: 1 });
+    if (isbn) {
+      const { livro, conferido } = await api("GET", null, LIVROS + "?isbn=" + encodeURIComponent(isbn)), capa = safeUrl((livro || {}).capa);
+      if (capa) setEst(b.id, { capa, capaI: isbn, capaT: 0 });
+      else if (conferido) setEst(b.id, { capaI: isbn });
+      return;
+    }
+    const ti = String(b.ti).split(/[(:;]/)[0].trim(), au = String(b.au || "").split(/[,;(]/)[0].trim();
+    const r = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(ti)}${au && !/an[oô]nimo|v[aá]rios/i.test(au) ? "&author=" + encodeURIComponent(au) : ""}&fields=cover_i&limit=1`); const j = await r.json(); const id = j.docs && j.docs[0] && j.docs[0].cover_i;
+    setEst(b.id, id ? { capa: `https://covers.openlibrary.org/b/id/${+id}-M.jpg?default=false` } : { capaT: 1 });
   } catch (e) {}
 }
 function livroView(id) {
@@ -480,7 +486,7 @@ function adicionarView() {
   <button class="btn ink wide" data-a="scan" style="margin-top:10px"${scan ? " hidden" : ""}>${svg(UI.scan, "i")} Ler código de barras</button>
   <div id="scan"${scan ? "" : " hidden"}><div class="scanbox"><video id="scan-v" playsinline muted autoplay></video><div class="scanframe"></div><div class="scanline"></div></div><p class="muted small" id="scan-msg" style="text-align:center">Aponte para o código de barras do livro.</p><button class="btn ghost wide" data-a="scanstop">Cancelar leitura</button></div>
   <label class="field" style="margin-top:16px">Ou digite o ISBN<span style="display:flex;gap:8px"><input type="text" id="a-isbn" inputmode="numeric" maxlength="20" placeholder="978…" value="${esc(d.isbn || "")}" style="border-radius:25px"><button class="btn ink" data-a="isbn">Buscar</button></span></label>
-  <p class="muted small" style="margin:8px 0 0" role="status">${esc(d.msg || "Busca capa e dados na BrasilAPI e no Google Books.")}</p>
+  <p class="muted small" style="margin:8px 0 0" role="status">${esc(d.msg || "Busca a sua edição na Martins Fontes Paulista, BrasilAPI, Google Books e Open Library.")}</p>
   ${d.ti ? `<div class="card row" style="margin-top:14px;padding:12px;gap:14px">${cover({ id: "_", ti: d.ti, au: d.au, capa: d.capa, projs: d.proj ? [d.proj] : [] }, 56, 80)}<span style="display:flex;flex-direction:column"><b>${esc(d.ti)}</b><span class="muted small">${esc(d.au || "")}${d.ed ? " · " + esc(d.ed) : ""}</span></span></div>` : ""}
   ${d.match && d.match.length ? `<div class="card" style="margin-top:12px;padding:12px 14px"><p class="small" style="margin:0 0 6px;font-weight:700">Já está no catálogo? Toque para marcar como “Tenho”.</p>${d.match.map(id => { const b = byId(id); return b ? `<button class="bk" data-a="claim" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span></button>` : ""; }).join("")}</div>` : ""}
   <div style="display:flex;flex-direction:column;gap:14px;margin-top:20px">
@@ -499,43 +505,21 @@ function buscaAddRes(d) {
   const loc = (d.loc || []).map(byId).filter(Boolean);
   const res = d.res || [];
   return (loc.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Já na sua biblioteca</p>${loc.map(b => `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span>${pills(b)}</button>`).join("")}</div>` : "")
-    + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para preencher</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span>${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span>${r.br ? `<span class="pill br">Edição BR</span>` : ""}</button>`).join("")}</div>`
+    + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para preencher</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span style="white-space:normal">${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span>${r.br ? `<span class="pill br">Edição BR</span>` : ""}</button>`).join("")}</div>`
       : d.res && !d.busy ? `<p class="muted small" style="margin:10px 0 0">${d.falhou ? "As bases de livros não responderam. Confira a internet e tente de novo." : "Nada encontrado nas bases. Tente o título com a autoria (ex.: “Eros Anne Carson”) ou preencha à mão."}</p>` : "");
 }
+let buscaVez = 0;
 async function buscaLivros(q) {
   q = String(q || "").trim().slice(0, 120);
   if (q.length < 2) return toast("Digite pelo menos 2 letras");
+  const cod = isbnFrom(q); if (cod && V.route[0] === "adicionar") { ADD.res = ADD.loc = null; ADD.isbn = cod; return lookup(cod); }
   const nq = norm(q);
   ADD.q = q; ADD.busy = true; ADD.loc = all().filter(b => norm(`${b.ti} ${b.au}`).includes(nq)).slice(0, 5).map(b => b.id); render();
-  /* Busca em 3 consultas do Google Books (geral, só no título, só em português) e 2 da Open Library,
-     junta tudo, remove repetidos e ordena por relevância: título igual > título começando com o termo >
-     título contendo o termo > autoria contendo o termo; edição em português e com capa sobem. */
-  const out = [], seen = new Map(), palavras = nq.split(/\s+/).filter(Boolean);
-  let ord = 0, falhas = 0;
-  const addR = r => {
-    if (!r.ti) return; const k = norm(r.ti + "|" + (r.au || "").split(",")[0]) + (/^97[89](85|65)/.test(r.isbn || "") ? "|br" : "");
-    const nt = norm(r.ti), na = norm(r.au || "");
-    /* edição brasileira: ISBN 978-85/978-65 ou editora do Brasil */
-    r.br = /^97[89](85|65)/.test(r.isbn || "") || EDITORAS_BR.test(norm(r.ed || ""));
-    if (!r.capa && r.isbn) r.capa = `https://covers.openlibrary.org/b/isbn/${r.isbn}-M.jpg?default=false`;
-    let st = 0, sa = 0;
-    if (nt === nq || nt.split(":")[0].trim() === nq) st = 40; else if (nt.startsWith(nq)) st = 30; else if (palavras.every(w => nt.includes(w))) st = 20;
-    if (palavras.every(w => na.includes(w))) sa = 45; else if (palavras.some(w => w.length > 2 && na.includes(w))) sa = 8;
-    let sc = Math.max(st, sa) + Math.min(st, sa) / 3;
-    if (r.br) sc += 35; else if (r.pt) sc += 18;
-    if (r.capa) sc += 8; if (r.au) sc += 3; if (r.isbn) sc += 2;
-    sc -= (ord++) * 0.05;
-    const old = seen.get(k);
-    if (old) { old.sc = Math.max(old.sc, sc) + 2; if (!old.capa && r.capa) old.capa = r.capa; if (!old.isbn && r.isbn) old.isbn = r.isbn; if (!old.ed && r.ed) old.ed = r.ed; if (r.br && !old.br) { old.br = true; old.sc += 35; } if (!old.pags && r.pags) old.pags = r.pags; return; }
-    r.sc = sc; seen.set(k, r); out.push(r);
-  };
-  const isbn13 = ids => ((ids || []).find(x => x.type === "ISBN_13") || {}).identifier || "";
-  const g = extra => fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(extra.q)}&maxResults=20&printType=books&orderBy=relevance&country=BR${extra.pt ? "&langRestrict=pt" : ""}`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.items || []).forEach(it => { const v = it.volumeInfo || {}; addR({ ti: String(v.title || "").slice(0, 160) + (v.subtitle ? ": " + String(v.subtitle).slice(0, 80) : ""), au: (v.authors || []).join(", ").slice(0, 160), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", ").slice(0, 160), capa: safeUrl(((v.imageLinks || {}).thumbnail || (v.imageLinks || {}).smallThumbnail || "").replace(/^http:/, "https:").replace("&edge=curl", "")), isbn: isIsbn(isbn13(v.industryIdentifiers)) ? isbn13(v.industryIdentifiers) : "", pt: v.language === "pt", pags: +v.pageCount > 0 ? +v.pageCount : 0 }); })).catch(() => { falhas++; });
-  const ol = par => fetch(`https://openlibrary.org/search.json?${par}=${encodeURIComponent(q)}&limit=15&fields=title,author_name,publisher,first_publish_year,cover_i,isbn,language,number_of_pages_median`).then(r => r.ok ? r.json() : Promise.reject()).then(j => (j.docs || []).forEach(v => addR({ ti: String(v.title || "").slice(0, 200), au: (v.author_name || []).slice(0, 3).join(", ").slice(0, 160), ed: [(v.publisher || [])[0], v.first_publish_year].filter(Boolean).join(", ").slice(0, 160), capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg?default=false` : "", isbn: ((v.isbn || []).find(x => isIsbn(x) && /^97[89](85|65)/.test(x)) || (v.isbn || []).find(isIsbn) || ""), pt: (v.language || []).includes("por"), pags: +v.number_of_pages_median > 0 ? +v.number_of_pages_median : 0 }))).catch(() => { falhas++; });
-  await Promise.all([g({ q }), g({ q: "intitle:" + q }), g({ q: "inauthor:" + q, pt: 1 }), g({ q, pt: 1 }), ol("q"), ol("title"), ol("author")]);
-  if (!["adicionar", "colocar"].includes(V.route[0])) return;
-  out.sort((x, y) => y.sc - x.sc);
-  ADD.busy = false; ADD.res = out.slice(0, 20); ADD.falhou = !out.length && falhas >= 7; render();
+  /* O servidor (/api/livros) consulta livrarias brasileiras, Google Books e Open Library e devolve
+     uma linha por edição (ISBN), com as brasileiras primeiro. */
+  const vez = ++buscaVez; let r = null; try { r = await api("GET", null, LIVROS + "?q=" + encodeURIComponent(q)); } catch (e) {}
+  if (vez !== buscaVez || !["adicionar", "colocar"].includes(V.route[0])) return;
+  ADD.busy = false; ADD.res = r ? r.itens : []; ADD.falhou = !r || (!r.itens.length && r.tudoFalhou); render();
 }
 function keepDraft() { [["ti", "a-ti"], ["au", "a-au"], ["ed", "a-ed"], ["isbn", "a-isbn"], ["cat", "a-cat"], ["q", "a-q"]].forEach(([k, id]) => { const el = $("#" + id); if (el) ADD[k] = el.value; }); }
 const loadZXing = () => zxingP || (zxingP = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"; sc.integrity = "sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB"; sc.crossOrigin = "anonymous"; sc.onload = () => window.ZXing ? ok() : no(); sc.onerror = no; document.head.appendChild(sc); }));
@@ -564,19 +548,17 @@ async function startScan() {
   } catch (e) { stopScan(); toast(e && e.name === "NotAllowedError" ? "Permita a câmera nas configurações do navegador" : "Não consegui abrir a câmera. Digite o ISBN."); }
 }
 function found(code) { if (navigator.vibrate) navigator.vibrate(60); stopScan(); keepDraft(); ADD.isbn = code; lookup(code); }
+/* Devolve a edição, null (não existe nas bases) ou { rede: true } (não deu para consultar). */
 async function dadosIsbn(isbn) {
-  let info = null;
-  try { const r = await fetch("https://brasilapi.com.br/api/isbn/v1/" + encodeURIComponent(isbn)); if (r.ok) { const j = await r.json(); if (j.title) info = { ti: j.title + (j.subtitle ? ": " + j.subtitle : ""), au: (j.authors || []).join(", "), ed: [j.publisher, j.year].filter(Boolean).join(", "), capa: safeUrl(j.cover_url) }; } } catch (e) {}
-  if (!info) { try { const r = await fetch("https://www.googleapis.com/books/v1/volumes?q=isbn:" + encodeURIComponent(isbn)); if (r.ok) { const j = await r.json(); const v = j.items && j.items[0] && j.items[0].volumeInfo; if (v) info = { ti: v.title + (v.subtitle ? ": " + v.subtitle : ""), au: (v.authors || []).join(", "), ed: [v.publisher, (v.publishedDate || "").slice(0, 4)].filter(Boolean).join(", "), capa: safeUrl(((v.imageLinks || {}).thumbnail || "").replace(/^http:/, "https:")) }; } } catch (e) {} }
-  if (!info) { try { const r = await fetch(`https://openlibrary.org/search.json?isbn=${encodeURIComponent(isbn)}&fields=title,author_name,publisher,cover_i&limit=1`); const j = await r.json(); const v = j.docs && j.docs[0]; if (v) info = { ti: v.title, au: (v.author_name || []).join(", "), ed: (v.publisher || [])[0] || "", capa: v.cover_i ? `https://covers.openlibrary.org/b/id/${+v.cover_i}-M.jpg?default=false` : "" }; } catch (e) {} }
-  return info;
+  try { const r = await api("GET", null, LIVROS + "?isbn=" + encodeURIComponent(isbn)); return r.livro || (r.semResposta ? { rede: true } : null); } catch (e) { return { rede: true }; }
 }
 async function lookup(isbn) {
   ADD.msg = "Buscando " + isbn + "…"; render();
   const info = await dadosIsbn(isbn);
   if (V.route[0] !== "adicionar") return;
+  if (info && info.rede) { ADD.msg = "As bases de livros não responderam. Tente de novo."; ADD.match = []; return render(); }
   if (!info) { ADD.msg = "Não encontrei esse ISBN nas bases. Preencha à mão."; ADD.match = []; return render(); }
-  Object.assign(ADD, info, { msg: "Encontrado. Confira os campos e salve." });
+  Object.assign(ADD, { ti: info.ti, au: info.au, ed: info.ed, capa: info.capa, isbn: info.isbn, pags: info.pags || 0 }, { msg: info.capa ? "Encontrado. Confira os campos e salve." : "Encontrado, mas sem capa desta edição nas bases. Confira os campos e salve." });
   const t = norm(info.ti); ADD.match = CAT.filter(b => { const n = norm(String(b.ti).split(/[(:;]/)[0]); return n.length >= 4 && (t.includes(n) || n.includes(t)); }).slice(0, 3).map(b => b.id);
   render();
 }
@@ -688,7 +670,7 @@ function configView() {
   return `${top("Configurações", { back: 1, backLabel: "Perfil", size: 36 })}<div class="narrow">
   <div class="sec"><p class="kicker muted">Conta</p><div class="card" style="padding:2px 16px">${row("go\" data-r=\"perfil-editar", UI.edit, "Editar perfil", "Foto, capa, nome e meta do ano")}${row("info-senha", UI.lock, "Senha do app", "Fica na Vercel (variável APP_PASSWORD). Este aparelho guarda só uma sessão de 30 dias, não a senha.")}</div></div>
   <div class="sec"><p class="kicker muted">Aparência</p><div class="seg">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([k, n]) => `<button data-a="tema" data-v="${k}" aria-pressed="${PREF.tema === k}">${n}</button>`).join("")}</div></div>
-  <div class="sec"><p class="kicker muted">Livros</p><div class="card" style="padding:2px 16px">${row("capas", UI.img, "Capas automáticas", "Busca a capa na Open Library", `<span class="toggle" role="switch" aria-checked="${PREF.capas}"></span>`)}${row("go\" data-r=\"marcar-tenho", UI.check, "Marcar lidos como “Tenho”", (() => { const k = lidosSemTenho().length; return k ? plural(k, "livro lido ainda sem “Tenho”", "livros lidos ainda sem “Tenho”") : "Todos os lidos já estão marcados"; })())}</div></div>
+  <div class="sec"><p class="kicker muted">Livros</p><div class="card" style="padding:2px 16px">${row("capas", UI.img, "Capas automáticas", "Pelo ISBN da sua edição ou pelo título", `<span class="toggle" role="switch" aria-checked="${PREF.capas}"></span>`)}${row("go\" data-r=\"marcar-tenho", UI.check, "Marcar lidos como “Tenho”", (() => { const k = lidosSemTenho().length; return k ? plural(k, "livro lido ainda sem “Tenho”", "livros lidos ainda sem “Tenho”") : "Todos os lidos já estão marcados"; })())}</div></div>
   <div class="sec"><p class="kicker muted">Seus dados</p><div class="card" style="padding:2px 16px">${row("export", UI.down, "Baixar backup", "Arquivo .json com tudo")}${row("import", UI.up, "Importar backup", "Aceita o .json deste app")}${row("csv", UI.copy, "Copiar tudo (CSV)", "Para colar numa planilha")}</div></div>
   <div class="sec"><p class="kicker muted">Aparelho</p><div class="card" style="padding:2px 16px"><button class="setrow" data-a="logout" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.out)}</span><span class="t"><b>Sair deste aparelho</b><span>Apaga a sessão, o cache e as mudanças não enviadas daqui</span></span></button><button class="setrow" data-a="sairtodos" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.lock)}</span><span class="t"><b>Sair de todos os aparelhos</b><span>Encerra a sessão no celular e no computador. Vai pedir a senha de novo.</span></span></button></div></div>
   <p class="small muted" style="text-align:center;margin-top:20px">Pinakes · versão 2.0</p><input type="file" id="imp" accept=".json,application/json" hidden></div>`;
@@ -735,10 +717,10 @@ let capasRodando = false;
 async function buscaCapasEstante() {
   if (capasRodando || !PREF.capas) return; capasRodando = true;
   try {
-    for (const b of naEstante()) {
-      if (V.route[0] !== "fisica") break;
-      if (capaDe(b) || capaTentada.has(b.id) || (S.est[b.id] || {}).capaT) continue;
-      await buscaCapa(b); await new Promise(ok => setTimeout(ok, 250));
+    /* a lista é refeita a cada volta, porque os dados podem chegar depois; com ISBN primeiro: a capa é certa */
+    let b;
+    while (V.route[0] === "fisica" && (b = naEstante().filter(x => !capaPronta(x) && !capaTentada.has(x.id)).sort((x, y) => !!isbnDe(y) - !!isbnDe(x))[0])) {
+      await buscaCapa(b); capaTentada.add(b.id); await new Promise(ok => setTimeout(ok, 250));
     }
   } finally { capasRodando = false; }
 }
@@ -767,7 +749,7 @@ function colocarRes() {
   else if (ADD.res || ADD.loc) {
     const loc = (ADD.loc || []).map(byId).filter(Boolean), res = ADD.res || [];
     h += loc.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Já no Pinakes · toque para colocar na estante</p>${loc.map(b => `<button class="bk" data-a="colloc" data-id="${esc(b.id)}"${temOf(b) ? " disabled" : ""}>${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span>${temOf(b) ? pill("Tenho") : ""}</button>`).join("")}</div>` : "";
-    h += res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para colocar na estante</p>${res.map((x, i) => `<button class="bk" data-a="colpick" data-i="${i}">${cover({ id: "_r" + i, ti: x.ti, au: x.au, capa: x.capa, projs: [] }, 40, 58)}<span class="t"><b>${esc(x.ti)}</b><span>${esc(x.au || "Autoria não informada")}${x.ed ? " · " + esc(x.ed) : ""}</span></span>${x.br ? `<span class="pill br">Edição BR</span>` : ""}</button>`).join("")}</div>`
+    h += res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para colocar na estante</p>${res.map((x, i) => `<button class="bk" data-a="colpick" data-i="${i}">${cover({ id: "_r" + i, ti: x.ti, au: x.au, capa: x.capa, projs: [] }, 40, 58)}<span class="t"><b>${esc(x.ti)}</b><span style="white-space:normal">${esc(x.au || "Autoria não informada")}${x.ed ? " · " + esc(x.ed) : ""}</span></span>${x.br ? `<span class="pill br">Edição BR</span>` : ""}</button>`).join("")}</div>`
       : `<div class="card" style="margin-top:12px;padding:14px;display:flex;flex-direction:column;gap:10px"><span class="muted small">${ADD.falhou ? "As bases de livros não responderam." : "Nada encontrado nas bases."}</span><button class="btn ghost" data-a="colmao">Preencher à mão</button></div>`;
   }
   if (agora.length) h += `<div class="sec"><div class="sec-h"><h2>Colocados agora</h2><span class="muted small">${plural(agora.length, "livro", "livros")}</span></div><div class="prat">${agora.map(b => `<div class="vao">${capaEst(b)}</div>`).join("")}</div></div>`;
@@ -792,7 +774,7 @@ async function colocaIsbn1(isbn) {
   COL.aviso = { tipo: "busca", isbn }; render();
   const info = await dadosIsbn(isbn);
   if (V.route[0] !== "colocar") return;
-  if (!info || !info.ti) { COL.aviso = { tipo: "nada", isbn, rede: !navigator.onLine }; return render(); }
+  if (!info || !info.ti) { COL.aviso = { tipo: "nada", isbn, rede: !!(info && info.rede) }; return render(); }
   colocaLivro({ ...info, isbn });
 }
 /* Decide: já tenho? está no catálogo sem "Tenho"? ou é livro novo? */
@@ -812,7 +794,7 @@ function marcaNaEstante(b, info, so) {
   if (["Quero", "Tenho"].includes(stOf(b))) p.status = "";
   if (info.isbn) p.isbn = info.isbn;
   if (info.ed && !e.edicao) p.edicao = String(info.ed).slice(0, 200);
-  if (safeUrl(info.capa)) p.capa = info.capa;
+  if (safeUrl(info.capa)) p.capa = info.capa; else if (info.isbn && info.isbn !== isbnDe(b)) p.capa = ""; // a capa antiga era de outra edição
   setEst(b.id, p); if (so) toast("Edição guardada na ficha");
 }
 function novoNaEstante(info, irmao) {
@@ -912,7 +894,7 @@ document.addEventListener("click", async e => {
       return toast(p.status ? "Marcado como " + p.status + (tem ? " · continua na estante" : "") : "Leitura desmarcada"); }
     case "terminei": { const e0 = S.est[d.id] || {}; setEst(d.id, { status: "Lido", fim: e0.fim || today() }); return toast("Marcado como Lido"); }
     case "av": { const n = +d.n, cur = (S.est[d.id] || {}).av || 0; return setEst(d.id, { av: n === cur ? 0 : n }); }
-    case "tiracapa": return setEst(d.id, { capa: "", capaT: 1 });
+    case "tiracapa": return setEst(d.id, { capa: "", capaT: 1, capaI: isbnDe(byId(d.id) || {}) });
     case "ntype": V.ntype = d.v; return render();
     case "savenote": { const txt = $("#n-txt").value.trim(); if (!txt) return toast("Escreva o texto primeiro"); const id = newId("n"), ref = $("#n-ref").value.trim(); $("#n-txt").value = ""; $("#n-ref").value = ""; put("notas", id, { id, livro: d.id, tipo: V.ntype, texto: txt.slice(0, 4000), ref: ref.slice(0, 120), criado: today(), ts: Date.now() }); return toast("Anotação salva"); }
     case "delnote": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("notas", d.id, null); return toast("Anotação apagada");
