@@ -58,7 +58,14 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", aplicaTema
 aplicaTema();
 
 /* ---------- dados derivados ---------- */
-const all = () => CAT.concat(Object.values(S.extras));
+/* O que a pessoa mudou na ficha (título, autoria, projetos, categoria) fica em est e vale por cima do original. */
+const ajusta = b => {
+  const e = S.est[b.id]; if (!e || !(e.ti || e.au || e.projs || e.trp)) return b;
+  const x = { ...b }; if (e.ti) x.ti = e.ti; if (e.au) x.au = e.au; if (e.projs) x.projs = e.projs;
+  if (e.trp) { x.trp = { ...b.trp, ...e.trp }; x.sub = ""; }
+  return x;
+};
+const all = () => CAT.concat(Object.values(S.extras)).map(ajusta);
 const byId = id => all().find(b => b.id === id);
 const stOf = b => { const e = S.est[b.id]; const st = e && ("status" in e) ? e.status : (b.st0 || ""); return st || (e && e.tem ? "Tenho" : ""); };
 /* "Tenho" é independente da leitura: um livro pode estar Lendo ou Lido e também na estante (campo tem). */
@@ -76,8 +83,9 @@ const livrosDe = pid => all().filter(b => projsOf(b).includes(pid));
 const catOf = (b, pid) => (b.trp && b.trp[pid]) || b.tr || "Sem categoria";
 const trilhas = pid => TRILHAS0.map(t => ({ ...t, proj: t.proj || "antiguidade", fixa: true })).concat(Object.values(S.trilhas)).filter(t => t && !t.apagada && (!pid || t.proj === pid));
 const trilha = id => trilhas().find(t => t.id === id);
-const corDe = b => { const p = proj(projsOf(b)[0]); return p ? p.cor : "#5E5873"; };
-const capaDe = b => safeUrl((S.est[b.id] || {}).capa || b.capa);
+const corDe = b => { const cc = (S.est[b.id] || {}).capaCor; if (/^#[0-9a-f]{6}$/i.test(cc || "")) return cc; const p = proj(projsOf(b)[0]); return p ? p.cor : "#5E5873"; };
+/* Capa escolhida à mão: cor lisa (capaCor) ou imagem enviada (capaImg) ganham da capa da edição. */
+const capaDe = b => { const e = S.est[b.id] || {}; return e.capaCor ? "" : safeImg(e.capaImg) || safeUrl(e.capa || b.capa); };
 const contar = L => { const c = { Lido: 0, Lendo: 0, Tenho: 0, Quero: 0, Tem: 0 }; L.forEach(b => { const s = stOf(b); if (s in c) c[s]++; if (temOf(b)) c.Tem++; }); return c; };
 const semLer = () => all().filter(b => temOf(b) && stOf(b) !== "Lido").sort((a, b) => (stOf(a) === "Lendo" ? 0 : 1) - (stOf(b) === "Lendo" ? 0 : 1) || a.ti.localeCompare(b.ti, "pt"));
 const lidosSemTenho = () => all().filter(b => stOf(b) === "Lido" && !temOf(b)).sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
@@ -148,7 +156,7 @@ const setEst = (id, patch) => put("est", id, Object.assign({}, S.est[id] || {}, 
 /* ---------- navegação ---------- */
 function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/"); if (location.hash !== h) location.hash = h; else { V.route = route; render(); } }
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
-addEventListener("hashchange", () => { stopScan(); edFecha(); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
+addEventListener("hashchange", () => { stopScan(); edFecha(); lvFecha(); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
 const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config" };
 
@@ -374,14 +382,15 @@ function livroView(id) {
   const edicao = e.edicao || (String(b.id).startsWith("X") ? b.ed : "") || "";
   const temTr = T.length || sobre.length || estudos.length;
   const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
-  return `<div class="hero capahero" style="--c:${esc(corDe(b))}"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro">${svg(UI.trash)}</button>` : "<span></span>"}</div>
-    <div class="capa">${cover(b, 138, 200)}</div>
-    <h1 class="disp">${esc(b.ti)}</h1><p>${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
-    <p class="small">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
-    <div class="row" style="flex-wrap:wrap;justify-content:center;gap:0 16px"><button class="link" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button>${capaDe(b) ? `<button class="link" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : ""}</div></div>
+  return `<div class="hero" style="--c:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar" style="background:var(--card);color:var(--ink)">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro" style="background:var(--card);color:var(--ink)">${svg(UI.trash)}</button>` : "<span></span>"}</div>
+    <div style="margin-top:6px;box-shadow:0 18px 30px rgb(60 30 150/.3);border-radius:6px 12px 12px 6px">${cover(b, 138, 200)}</div>
+    <div class="row" style="margin-top:18px;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ink" data-a="lvabre" data-id="${esc(b.id)}">${svg(UI.edit, "i")} Editar livro</button><button class="btn ghost" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button></div>
+    <span class="small" style="margin-top:8px;color:var(--acc2);text-align:center">${capaDe(b) ? `<button class="link" style="padding:0;min-height:44px;color:inherit" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : "Capa gerada. Mude a cor ou envie uma imagem em “Editar livro”."}</span></div>
   ${syncMsg ? offline() : ""}
-  <div class="chips" style="margin-top:12px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${b.tr && b.tr !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(b.tr)}</span>` : ""}</div>
-  <div class="wide2" style="margin-top:14px"><div>
+  <div class="chips" style="margin-top:12px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${(c => c !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(c)}</span>` : "")(P[0] ? catOf(b, P[0].id) : b.tr || "Sem categoria")}</div>
+  <div class="wide2" style="margin-top:20px"><div>
+  <h1 class="disp" style="font-size:40px;overflow-wrap:anywhere">${esc(b.ti)}</h1><p class="muted" style="margin:6px 0 0">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
+  <p class="muted small" style="margin:4px 0 14px">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
   <div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${esc(b.id)}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
   ${progCard(b)}
   </div><div class="dobras">
@@ -524,6 +533,61 @@ function found(code) { if (navigator.vibrate) navigator.vibrate(60); stopScan();
    Fica fora de #main: assim uma gravação em segundo plano não fecha a câmera nem apaga o que foi digitado. */
 let ED = null;
 const edLe = () => { [["q", "ed-q"], ["txt", "ed-txt"], ["isbn", "ed-isbn"]].forEach(([k, i]) => { const el = $("#" + i); if (el) ED[k] = el.value; }); };
+/* ---------- editar livro: capa, título, autoria, projetos e categoria ---------- */
+let LV = null;
+function lvAbre(id) {
+  const b = byId(id); if (!b) return; const e = S.est[id] || {};
+  const cat = {}; projetos().forEach(p => { cat[p.id] = projsOf(b).includes(p.id) ? catOf(b, p.id) : "Sem categoria"; });
+  LV = { id, ti: b.ti, au: b.au || "", projs: [...projsOf(b)], cat, cat0: { ...cat }, nova: {}, capaImg: e.capaImg || "", capaCor: e.capaCor || "", capaMudou: false };
+  lvMostra(); const f = $("#lvw [data-a=lvfecha].iconbtn"); if (f) f.focus();
+}
+function lvFecha() { if (!LV) return; const id = LV.id; LV = null; lvMostra(); const f = [...document.querySelectorAll('[data-a="lvabre"]')].find(x => x.dataset.id === id); if (f) f.focus(); }
+function lvLe() { if (!LV) return; const t = $("#lv-ti"), a = $("#lv-au"); if (t) LV.ti = t.value; if (a) LV.au = a.value; document.querySelectorAll("[data-nova]").forEach(i => { LV.nova[i.dataset.nova] = i.value; }); }
+function lvPrevia() {
+  const b = byId(LV.id), c = LV.capaCor || (proj(LV.projs[0]) || {}).cor || "#5E5873";
+  const url = LV.capaCor ? "" : safeImg(LV.capaImg) || (LV.capaMudou ? "" : capaDe(b));
+  return `<span class="cover" style="--c:${esc(c)};width:92px;height:134px;font-size:14px;flex:none">${url ? `<img src="${esc(url)}" alt="">` : `<span class="ct"><small>${esc(String(LV.au).split(/[,;(]/)[0])}</small><b>${esc(LV.ti)}</b></span>`}</span>`;
+}
+function lvMostra() {
+  let w = $("#lvw"); if (!w) { w = document.createElement("div"); w.id = "lvw"; document.body.appendChild(w); }
+  if (!LV || !byId(LV.id)) { w.innerHTML = ""; return; }
+  const topo = ($(".sheet", w) || {}).scrollTop || 0;
+  const cats = pid => [...new Set(["Sem categoria", ...livrosDe(pid).map(b => catOf(b, pid)), LV.cat[pid]])];
+  w.innerHTML = `<div class="sheet-ov" data-a="lvfecha"><div class="sheet" role="dialog" aria-modal="true" aria-label="Editar livro" style="max-width:560px;display:flex;flex-direction:column;gap:14px">
+  <div class="between"><h2 class="disp" style="font-size:26px;margin:0">Editar livro</h2><button class="iconbtn" data-a="lvfecha" aria-label="Fechar">${svg(UI.x)}</button></div>
+  <div class="row" style="gap:16px;align-items:flex-start">${lvPrevia()}<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+    <button class="btn ghost" data-a="lvimg">Enviar imagem</button>
+    <span class="small muted" style="font-weight:700">Ou uma cor</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${CORES.map(c => `<button data-a="lvcor" data-v="${c}" aria-label="Cor ${c}" aria-pressed="${LV.capaCor === c}" style="width:34px;height:34px;border-radius:50%;background:${c};cursor:pointer;border:3px solid ${LV.capaCor === c ? "var(--ink)" : "transparent"}"></button>`).join("")}<input type="color" id="lv-cor" aria-label="Outra cor" value="${esc(LV.capaCor || "#6D3DF2")}" style="width:40px;height:34px;border:0;background:none;padding:0;cursor:pointer"></div>
+  </div></div>
+  <label class="field">Título<input type="text" id="lv-ti" maxlength="200" value="${esc(LV.ti)}"></label>
+  <label class="field">Autoria<input type="text" id="lv-au" maxlength="200" value="${esc(LV.au)}"></label>
+  <span style="font-weight:700">Em quais projetos?</span>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">${projetos().map(p => `<button class="chip pj" data-a="lvproj" data-v="${esc(p.id)}" aria-pressed="${LV.projs.includes(p.id)}" style="--c:${esc(p.cor)}">${esc(p.nome)}</button>`).join("")}</div>
+  ${projetos().filter(p => LV.projs.includes(p.id) && p.org === "cat").map(p => `<label class="field">Categoria em ${esc(p.nome)}<select data-lvcat="${esc(p.id)}">${cats(p.id).map(c => `<option${LV.nova[p.id] === undefined && LV.cat[p.id] === c ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="__nova"${LV.nova[p.id] !== undefined ? " selected" : ""}>+ Nova categoria…</option></select></label>${LV.nova[p.id] !== undefined ? `<input type="text" data-nova="${esc(p.id)}" maxlength="60" value="${esc(LV.nova[p.id])}" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria">` : ""}`).join("")}
+  <button class="btn wide" data-a="lvsalva">Salvar</button></div></div><input type="file" id="lv-file" accept="image/*" hidden>`;
+  $(".sheet", w).scrollTop = topo;
+}
+function lvImagem(file) {
+  if (!file) return;
+  resizeImg(file, 300, 436).then(url => {
+    // o servidor aceita até 20 mil caracteres por livro: reduz até caber
+    return new Promise(ok => { const img = new Image(); img.onload = () => { let w = 300, q = .8, u = url; const cv = document.createElement("canvas"); while (u.length > 15000 && w > 120) { cv.width = w; cv.height = Math.round(w * 436 / 300); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); u = cv.toDataURL("image/jpeg", q); if (q > .5) q -= .1; else w -= 30; } ok(u); }; img.src = url; });
+  }).then(u => { if (!LV) return; lvLe(); Object.assign(LV, { capaImg: u, capaCor: "", capaMudou: true }); lvMostra(); }).catch(() => toast("Não consegui abrir essa imagem"));
+}
+function lvSalva() {
+  lvLe(); const id = LV.id, b = byId(id), orig = CAT.find(x => x.id === id) || S.extras[id] || b;
+  const ti = LV.ti.trim(); if (!ti) return toast("O título é obrigatório");
+  const p = {};
+  if (ti !== b.ti) p.ti = ti;
+  if (LV.au.trim() !== (b.au || "")) p.au = LV.au.trim();
+  if (String(LV.projs) !== String(projsOf(b))) p.projs = LV.projs;
+  const trp = {}; LV.projs.forEach(pid => { const c = LV.nova[pid] !== undefined ? LV.nova[pid].trim() : LV.cat[pid]; if (c && c !== LV.cat0[pid]) trp[pid] = c; });
+  if (Object.keys(trp).length) p.trp = { ...(S.est[id] || {}).trp, ...trp };
+  if (LV.capaMudou) { p.capaImg = LV.capaImg; p.capaCor = LV.capaCor; if (!(S.est[id] || {}).isbn && !orig.isbn) p.capaT = 1; }
+  if (Object.keys(p).length) setEst(id, p);
+  lvFecha(); render(); toast("Livro salvo");
+}
 function edAbre(id) {
   const b = byId(id); if (!b) return;
   const e = S.est[id] || {}, au = String(b.au || "").split(/[,;(/]/)[0].trim();
@@ -566,6 +630,7 @@ function edGrava(id, x) {
   const b = byId(id); if (!b) return; const e = S.est[id] || {}, capa = safeUrl(x.capa), ed = String(x.ed || "").slice(0, 200), isbn = x.isbn || "";
   const p = { edicao: ed, isbn, capa, capaI: capa ? isbn : "", capaT: capa ? 0 : 1 };
   if (+x.pags > 0 && +x.pags < 20000 && !(+e.pag > +x.pags)) p.pags = Math.round(+x.pags);
+  if (capa) { p.capaImg = ""; p.capaCor = ""; }
   capaTentada.delete(id);
   setEst(id, p);
   if (id.startsWith("X")) put("extras", id, { ...b, ed, isbn, capa }); // livro adicionado no app: a ficha guarda os mesmos dados
@@ -927,11 +992,17 @@ document.addEventListener("click", async e => {
     case "terminei": { const e0 = S.est[d.id] || {}; setEst(d.id, { status: "Lido", fim: e0.fim || today() }); return toast("Marcado como Lido"); }
     case "av": { const n = +d.n, cur = (S.est[d.id] || {}).av || 0; return setEst(d.id, { av: n === cur ? 0 : n }); }
     case "edabre": return edAbre(d.id);
+    case "lvabre": return lvAbre(d.id);
+    case "lvfecha": if (e.target !== t && t.classList.contains("sheet-ov")) return; return lvFecha();
+    case "lvimg": { const f = $("#lv-file"); f.value = ""; f.onchange = () => lvImagem(f.files[0]); return f.click(); }
+    case "lvcor": lvLe(); Object.assign(LV, { capaCor: d.v, capaImg: "", capaMudou: true }); return lvMostra();
+    case "lvproj": { lvLe(); LV.projs = LV.projs.includes(d.v) ? LV.projs.filter(x => x !== d.v) : [...LV.projs, d.v]; return lvMostra(); }
+    case "lvsalva": return lvSalva();
     case "edfecha": if (e.target !== t && t.classList.contains("sheet-ov")) return; return edFecha();
     case "edbusca": return edBusca($("#ed-q").value);
     case "edpick": { const x = ED && (ED.res || [])[+d.i]; if (x) edGrava(ED.id, x); return; }
     case "edsalva": return edSalva();
-    case "tiracapa": return setEst(d.id, { capa: "", capaT: 1, capaI: isbnDe(byId(d.id) || {}) });
+    case "tiracapa": return setEst(d.id, { capa: "", capaImg: "", capaCor: corDe(byId(d.id)), capaT: 1, capaI: isbnDe(byId(d.id) || {}) });
     case "ntype": V.ntype = d.v; return render();
     case "notanova": V.notaAberta = V.notaAberta === d.id ? "" : d.id; render(); if (V.notaAberta) { const f = $("#n-txt"); if (f) f.focus(); } return;
     case "dobra": V.sec = V.sec || {}; V.sec[d.v] = !V.sec[d.v]; return render();
@@ -1024,6 +1095,9 @@ document.addEventListener("error", e => { const t = e.target; if (t && t.tagName
 document.addEventListener("keydown", e => { if (ED && e.key === "Escape") return edFecha(); if (ED && e.key === "Enter" && e.target.id === "ed-q") { e.preventDefault(); return edBusca(e.target.value); } if (e.key === "Escape" && V.fis.sel) return fechaLivro(); if (e.key === "Enter" && e.target.id === "col-q") { e.preventDefault(); return buscaColocar(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "a-q") { e.preventDefault(); keepDraft(); buscaLivros(e.target.value); } });
 document.addEventListener("change", e => {
+  const el0 = e.target;
+  if (LV && el0.id === "lv-cor") { lvLe(); Object.assign(LV, { capaCor: el0.value, capaImg: "", capaMudou: true }); return lvMostra(); }
+  if (LV && el0.dataset.lvcat) { lvLe(); const pid = el0.dataset.lvcat; if (el0.value === "__nova") LV.nova[pid] = ""; else { delete LV.nova[pid]; LV.cat[pid] = el0.value; } return lvMostra(); }
   const el = e.target;
   if (el.id === "sortf") { V.sort = el.value; return render(); }
   if (el.dataset.a === "data") return setEst(el.dataset.id, { [el.dataset.k]: /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : "" });
