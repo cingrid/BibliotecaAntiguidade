@@ -48,6 +48,7 @@ As chaves `ba:est`, `ba:notas` e `ba:extras` são as mesmas da versão anterior:
 - O app chama só `/api/livros` (`?isbn=` ou `?q=`). O servidor consulta Martins Fontes Paulista (livraria), BrasilAPI, Google Books e Open Library.
 - Um ISBN é uma edição: a capa pelo ISBN só vale se a fonte responder com o mesmo ISBN. A busca por texto devolve uma linha por edição, com as brasileiras primeiro.
 - `capaI` (em `ba:est`) guarda o ISBN cuja capa já foi conferida. Livros com ISBN e sem `capaI` são conferidos de novo ao abrir a ficha ou a estante.
+- **Editar edição** (botão na ficha do livro) troca edição, ISBN, capa e total de páginas, sem mexer em status, datas, notas ou avaliação.
 
 ## Segurança
 

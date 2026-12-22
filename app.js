@@ -148,7 +148,7 @@ const setEst = (id, patch) => put("est", id, Object.assign({}, S.est[id] || {}, 
 /* ---------- navegação ---------- */
 function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/"); if (location.hash !== h) location.hash = h; else { V.route = route; render(); } }
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
-addEventListener("hashchange", () => { stopScan(); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
+addEventListener("hashchange", () => { stopScan(); edFecha(); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
 const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config" };
 
@@ -357,6 +357,7 @@ async function buscaCapa(b) {
     const isbn = (S.est[b.id] || {}).isbn || b.isbn;
     if (isbn) {
       const { livro, conferido } = await api("GET", null, LIVROS + "?isbn=" + encodeURIComponent(isbn)), capa = safeUrl((livro || {}).capa);
+      if (isbnDe(byId(b.id) || {}) !== isbn) return; // a edição mudou enquanto a resposta vinha
       if (capa) setEst(b.id, { capa, capaI: isbn, capaT: 0 });
       else if (conferido) setEst(b.id, { capaI: isbn });
       return;
@@ -377,7 +378,8 @@ function livroView(id) {
   const c = corDe(b);
   return `<div class="hero" style="--c:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar" style="background:var(--card);color:var(--ink)">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro" style="background:var(--card);color:var(--ink)">${svg(UI.trash)}</button>` : "<span></span>"}</div>
     <div style="margin-top:6px;box-shadow:0 18px 30px rgb(60 30 150/.3);border-radius:6px 12px 12px 6px">${cover(b, 138, 200)}</div>
-    <span class="small" style="margin-top:14px;color:var(--acc2);text-align:center">${capaDe(b) ? `<button class="link" style="padding:0;min-height:32px;color:inherit" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : "Capa gerada · escaneie o ISBN da sua edição para usar a capa dela"}</span></div>
+    <button class="btn ink" style="margin-top:18px" data-a="edabre" data-id="${esc(b.id)}">${svg(UI.edit, "i")} Editar edição</button>
+    <span class="small" style="margin-top:8px;color:var(--acc2);text-align:center">${capaDe(b) ? `<button class="link" style="padding:0;min-height:44px;color:inherit" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : "Capa gerada. Escolha a sua edição para usar a capa dela."}</span></div>
   ${syncMsg ? offline() : ""}
   <div class="wide2" style="margin-top:20px"><div>
   <h1 class="disp" style="font-size:40px">${esc(b.ti)}</h1><p class="muted" style="margin:6px 0 0">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
@@ -547,7 +549,67 @@ async function startScan() {
     msg.textContent = "Aponte para o código de barras do livro.";
   } catch (e) { stopScan(); toast(e && e.name === "NotAllowedError" ? "Permita a câmera nas configurações do navegador" : "Não consegui abrir a câmera. Digite o ISBN."); }
 }
-function found(code) { if (navigator.vibrate) navigator.vibrate(60); stopScan(); keepDraft(); ADD.isbn = code; lookup(code); }
+function found(code) { if (navigator.vibrate) navigator.vibrate(60); stopScan(); if (ED) return edBusca(code); keepDraft(); ADD.isbn = code; lookup(code); }
+/* ---------- editar edição (painel sobre a ficha do livro) ----------
+   Fica fora de #main: assim uma gravação em segundo plano não fecha a câmera nem apaga o que foi digitado. */
+let ED = null;
+const edLe = () => { [["q", "ed-q"], ["txt", "ed-txt"], ["isbn", "ed-isbn"]].forEach(([k, i]) => { const el = $("#" + i); if (el) ED[k] = el.value; }); };
+function edAbre(id) {
+  const b = byId(id); if (!b) return;
+  const e = S.est[id] || {}, au = String(b.au || "").split(/[,;(/]/)[0].trim();
+  ED = { id, q: (String(b.ti).split(/[(:;/]/)[0].trim() + (/^(an[oô]nimo|v[aá]rios)/i.test(au) ? "" : " " + au)).trim(), txt: e.edicao || (id.startsWith("X") ? b.ed : "") || "", isbn: isbnDe(b), res: null, busy: false, msg: "" };
+  edMostra(); const f = $("#edw [data-a=edfecha].iconbtn"); if (f) f.focus();
+  edBusca(ED.q);
+}
+function edFecha() { if (!ED) return; const id = ED.id; stopScan(); ED = null; edMostra(); const f = [...document.querySelectorAll('[data-a="edabre"]')].find(x => x.dataset.id === id); if (f) f.focus(); }
+function edMostra() {
+  let w = $("#edw"); if (!w) { w = document.createElement("div"); w.id = "edw"; document.body.appendChild(w); }
+  const b = ED && byId(ED.id); if (!b) { w.innerHTML = ""; return; }
+  const foco = document.activeElement && w.contains(document.activeElement) ? document.activeElement.id : "", topo = ($(".sheet", w) || {}).scrollTop || 0;
+  w.innerHTML = `<div class="sheet-ov" data-a="edfecha"><div class="sheet" role="dialog" aria-modal="true" aria-label="Editar edição" style="max-width:560px">
+  <div class="between"><h2 class="disp" style="font-size:26px;margin:0">Editar edição</h2><button class="iconbtn" data-a="edfecha" aria-label="Fechar">${svg(UI.x)}</button></div>
+  <p class="muted small" style="margin:0">${esc(b.ti)}${b.au ? " · " + esc(b.au) : ""}. Suas datas, notas e avaliação não mudam.</p>
+  <button class="btn ink wide" data-a="scan">${svg(UI.scan, "i")} Ler código de barras</button>
+  <div id="scan" hidden><div class="scanbox"><video id="scan-v" playsinline muted autoplay></video><div class="scanframe"></div><div class="scanline"></div></div><p class="muted small" id="scan-msg" style="text-align:center">Aponte para o código de barras do livro.</p><button class="btn ghost wide" data-a="scanstop">Cancelar leitura</button></div>
+  <label class="field" for="ed-q">Ou busque por título, tradução, editora ou ISBN</label>
+  <div style="display:flex;gap:8px"><label class="search" style="flex:1;min-width:0;border:1.5px solid var(--line)"><span class="sr">Buscar edição</span><input id="ed-q" type="search" maxlength="120" value="${esc(ED.q)}" autocomplete="off" enterkeyhint="search" style="min-width:0"></label><button class="btn" data-a="edbusca">Buscar</button></div>
+  <div role="status">${ED.busy ? `<p class="muted small" style="margin:4px 0">Buscando edições…</p>` : ED.msg ? `<p class="muted small" style="margin:4px 0">${esc(ED.msg)}</p>` : ""}</div>
+  ${ED.res && ED.res.length ? `<div><p class="small" style="margin:0 0 4px;font-weight:700">Toque na sua edição${ED.res.length > 1 ? ` · ${ED.res.length} encontradas` : ""}</p><div style="max-height:44svh;overflow:auto">${ED.res.map((r, i) => `<button class="bk" data-a="edpick" data-i="${i}"${ED.busy ? " disabled" : ""}>${cover({ id: "_e" + i, ti: r.ti, au: r.au, capa: r.capa, projs: projsOf(b) }, 52, 76)}<span class="t"><b>${esc(r.ti)}</b><span style="white-space:normal">${esc(r.ed || r.au || "Editora não informada")}</span>${r.isbn ? `<span>ISBN ${esc(r.isbn)}</span>` : ""}</span>${r.isbn && r.isbn === isbnDe(b) ? `<span class="pill br">Atual</span>` : ""}</button>`).join("")}</div></div>` : ""}
+  <p class="small" style="margin:10px 0 0;font-weight:700">Não achou? Preencha à mão</p>
+  <label class="field">Edição<input type="text" id="ed-txt" maxlength="200" value="${esc(ED.txt)}" placeholder="Editora, ano, tradução"></label>
+  <label class="field">ISBN<input type="text" id="ed-isbn" inputmode="numeric" maxlength="20" value="${esc(ED.isbn)}" placeholder="978…"></label>
+  <button class="btn wide" data-a="edsalva"${ED.busy ? " disabled" : ""}>Salvar</button></div></div>`;
+  $(".sheet", w).scrollTop = topo; if (foco) { const f = document.getElementById(foco); if (f) f.focus(); }
+}
+async function edBusca(q) {
+  q = String(q || "").trim(); if (q.length < 2) return toast("Digite pelo menos 2 letras");
+  const c = isbnFrom(q), vez = ++buscaVez; edLe(); Object.assign(ED, { q, busy: true, msg: "", res: null }); edMostra();
+  let res = [], msg = "";
+  if (c) { const i = await dadosIsbn(c); if (i && i.ti) res = [i]; else msg = i ? "As bases de livros não responderam. Tente de novo." : "Não encontrei este ISBN. Preencha a edição à mão e salve."; }
+  else { try { const r = await api("GET", null, LIVROS + "?q=" + encodeURIComponent(q)); res = r.itens; if (!res.length) msg = r.tudoFalhou ? "As bases de livros não responderam. Tente de novo." : "Nenhuma edição encontrada. Tente só o título, leia o código de barras ou preencha à mão."; } catch (e) { msg = "As bases de livros não responderam. Tente de novo."; } }
+  if (!ED || vez !== buscaVez) return;
+  if (scan) { ED.busy = false; ED.res = res; ED.msg = msg; return; } // câmera aberta: não refaz o painel agora
+  edLe(); if (c && !res.length) ED.isbn = c; Object.assign(ED, { busy: false, res, msg }); edMostra();
+}
+/* Grava a edição: só edição, ISBN, capa e páginas. Status, datas, notas e avaliação ficam como estão. */
+function edGrava(id, x) {
+  const b = byId(id); if (!b) return; const e = S.est[id] || {}, capa = safeUrl(x.capa), ed = String(x.ed || "").slice(0, 200), isbn = x.isbn || "";
+  const p = { edicao: ed, isbn, capa, capaI: capa ? isbn : "", capaT: capa ? 0 : 1 };
+  if (+x.pags > 0 && +x.pags < 20000 && !(+e.pag > +x.pags)) p.pags = Math.round(+x.pags);
+  capaTentada.delete(id);
+  setEst(id, p);
+  if (id.startsWith("X")) put("extras", id, { ...b, ed, isbn, capa }); // livro adicionado no app: a ficha guarda os mesmos dados
+  edFecha(); toast("Edição salva");
+}
+async function edSalva() {
+  edLe(); const id = ED.id, b = byId(id), txt = ED.txt.trim(), cru = ED.isbn.trim(), isbn = cru ? isbnFrom(cru) : "", antes = isbnDe(b), txt0 = (S.est[id] || {}).edicao || (id.startsWith("X") ? b.ed : "") || "";
+  if (cru && !isbn) return toast("ISBN inválido. Confira os números.");
+  if (isbn === antes) { if (id.startsWith("X")) put("extras", id, { ...b, ed: txt }); setEst(id, { edicao: txt }); edFecha(); return toast("Edição salva"); }
+  if (!isbn) return edGrava(id, { ed: txt });
+  const eu = ED; ED.busy = true; edMostra(); const i = await dadosIsbn(isbn), x = i && i.ti ? i : {};
+  if (ED !== eu) return;
+  edGrava(id, { ...x, isbn, ed: txt && txt !== txt0 ? txt : x.ed || txt });
+}
 /* Devolve a edição, null (não existe nas bases) ou { rede: true } (não deu para consultar). */
 async function dadosIsbn(isbn) {
   try { const r = await api("GET", null, LIVROS + "?isbn=" + encodeURIComponent(isbn)); return r.livro || (r.semResposta ? { rede: true } : null); } catch (e) { return { rede: true }; }
@@ -840,7 +902,7 @@ function render() {
   document.body.classList.toggle("out", !V.auth);
   const m = $("#main");
   if (!CAT.length) return;
-  if (!V.auth) { if (!$("#lg-form")) { m.innerHTML = loginView(); $("#lg-form").addEventListener("submit", e => { e.preventDefault(); const p = $("#lg-pw").value; if (p) login(p); }); } else { $(".err").textContent = V.err; const b = $("#lg-go"); b.disabled = false; b.textContent = "Entrar"; } return; }
+  if (!V.auth) { edFecha(); if (!$("#lg-form")) { m.innerHTML = loginView(); $("#lg-form").addEventListener("submit", e => { e.preventDefault(); const p = $("#lg-pw").value; if (p) login(p); }); } else { $(".err").textContent = V.err; const b = $("#lg-go"); b.disabled = false; b.textContent = "Entrar"; } return; }
   const [r, a, b, c] = V.route;
   if (r === "colocar" && $("#col-res")) { $("#col-res").innerHTML = colocarRes(); return; } // não refaz a tela: a câmera continua aberta
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
@@ -894,6 +956,11 @@ document.addEventListener("click", async e => {
       return toast(p.status ? "Marcado como " + p.status + (tem ? " · continua na estante" : "") : "Leitura desmarcada"); }
     case "terminei": { const e0 = S.est[d.id] || {}; setEst(d.id, { status: "Lido", fim: e0.fim || today() }); return toast("Marcado como Lido"); }
     case "av": { const n = +d.n, cur = (S.est[d.id] || {}).av || 0; return setEst(d.id, { av: n === cur ? 0 : n }); }
+    case "edabre": return edAbre(d.id);
+    case "edfecha": if (e.target !== t && t.classList.contains("sheet-ov")) return; return edFecha();
+    case "edbusca": return edBusca($("#ed-q").value);
+    case "edpick": { const x = ED && (ED.res || [])[+d.i]; if (x) edGrava(ED.id, x); return; }
+    case "edsalva": return edSalva();
     case "tiracapa": return setEst(d.id, { capa: "", capaT: 1, capaI: isbnDe(byId(d.id) || {}) });
     case "ntype": V.ntype = d.v; return render();
     case "savenote": { const txt = $("#n-txt").value.trim(); if (!txt) return toast("Escreva o texto primeiro"); const id = newId("n"), ref = $("#n-ref").value.trim(); $("#n-txt").value = ""; $("#n-ref").value = ""; put("notas", id, { id, livro: d.id, tipo: V.ntype, texto: txt.slice(0, 4000), ref: ref.slice(0, 120), criado: today(), ts: Date.now() }); return toast("Anotação salva"); }
@@ -905,7 +972,7 @@ document.addEventListener("click", async e => {
     case "copylist": { const L = V.comprasTab === "quero" ? quero() : sugestoes(); const txt = porEditora(L).map(([ed, it]) => ed + "\n" + it.map(b => "- " + b.ti + " (" + b.au + ")").join("\n")).join("\n\n"); try { await navigator.clipboard.writeText(txt); toast("Lista copiada"); } catch (err) { toast("Não consegui copiar"); } return; }
     // adicionar
     case "scan": return startScan();
-    case "scanstop": return stopScan();
+    case "scanstop": stopScan(); if (ED) { edLe(); edMostra(); } return;
     case "asearch": keepDraft(); return buscaLivros(ADD.q);
     case "apick": { keepDraft(); const r = (ADD.res || [])[+d.i]; if (!r) return; Object.assign(ADD, { ti: r.ti, au: r.au, ed: r.ed, capa: r.capa, isbn: r.isbn || "", pags: r.pags || 0, msg: "Preenchido. Confira os campos e salve." }); ADD.res = null; ADD.loc = null; render(); const f = $("#a-ti"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     case "isbn": { const c = isbnFrom($("#a-isbn").value); if (!c) return toast("ISBN inválido. Confira os números."); keepDraft(); ADD.isbn = c; return lookup(c); }
@@ -981,7 +1048,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.naturalWidth > 0 && t.naturalWidth < 4 && t.parentElement && t.parentElement.classList.contains("cover")) t.dispatchEvent(new Event("error")); }, true);
 document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && t.parentElement && t.parentElement.classList.contains("cover")) { const c = t.parentElement; t.remove(); c.insertAdjacentHTML("beforeend", `<span class="ci">${esc(c.dataset.l || "·")}</span>`); } }, true);
-document.addEventListener("keydown", e => { if (e.key === "Escape" && V.fis.sel) return fechaLivro(); if (e.key === "Enter" && e.target.id === "col-q") { e.preventDefault(); return buscaColocar(); } });
+document.addEventListener("keydown", e => { if (ED && e.key === "Escape") return edFecha(); if (ED && e.key === "Enter" && e.target.id === "ed-q") { e.preventDefault(); return edBusca(e.target.value); } if (e.key === "Escape" && V.fis.sel) return fechaLivro(); if (e.key === "Enter" && e.target.id === "col-q") { e.preventDefault(); return buscaColocar(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "a-q") { e.preventDefault(); keepDraft(); buscaLivros(e.target.value); } });
 document.addEventListener("change", e => {
   const el = e.target;
