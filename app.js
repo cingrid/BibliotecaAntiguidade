@@ -207,7 +207,7 @@ function progCard(b) {
   <p class="small muted" style="margin:10px 0 0">${pct >= 100 ? `<button class="btn" data-a="status" data-id="${id}" data-st="Lido" style="min-height:40px;font-size:14px">Marcar como Lido</button>` : ult ? `Atualizado ${ult[0] === today() ? "hoje" : "em " + fmtD(ult[0])}${delta ? " · " + delta : ""}.` : "Salva sozinho quando você sai do campo."}</p>`}</div>`;
 }
 function bookRow(b) {
-  return `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 42, 60)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</span></span>${pills(b)}</button>`;
+  return `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 42, 60)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</span>${pills(b) ? `<span class="tags">${pills(b)}</span>` : ""}</span></button>`;
 }
 function ring(lidos, total, size, cor, track, txt) {
   const r = size / 2 - 6, C = 2 * Math.PI * r, f = total ? lidos / total : 0, v = f ? Math.max(f * C, 4) : 0;
@@ -251,7 +251,7 @@ function projCard(p) {
 function inicio() {
   const pf = perfil(), lendo = all().filter(b => stOf(b) === "Lendo"), P = projetos(), la = lidosAno(), meta = +pf.meta || 0;
   const tudo = contar(all());
-  const d = new Date(), dia = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const d = new Date(), dia = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
   const em = trilhas().map(t => { const it = t.itens.map(byId).filter(Boolean); return { t, it, lid: it.filter(b => stOf(b) === "Lido").length }; }).filter(x => x.lid > 0 && x.lid < x.it.length).sort((a, b) => b.lid / b.it.length - a.lid / a.it.length)[0];
   const notas = Object.values(S.notas).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 2);
   const cont = lendo.length ? `<div class="${lendo.length > 1 ? "hscroll" : ""}">${lendo.map(b => `<div class="dark" style="padding:22px;display:flex;flex-direction:column;gap:18px;height:100%;box-sizing:border-box;${lendo.length > 1 ? "flex:none;width:min(420px,85vw)" : ""}">
@@ -266,7 +266,7 @@ function inicio() {
     <span class="between small" style="font-weight:700"><span style="color:var(--acc2)">${esc(em.t.nome)}</span><span class="muted">${em.lid} de ${em.it.length}</span></span><span class="trail">${em.it.map(b => `<i style="--c:${stOf(b) === "Lido" ? "var(--acc)" : "rgb(109 61 242/.18)"}"></i>`).join("")}</span>
     ${nx ? `<span style="display:flex;gap:14px;align-items:center">${cover(nx, 52, 74)}<span style="display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700;line-height:1.1">${esc(nx.ti)}</span><span class="muted small">${esc(nx.au)}${stOf(nx) ? " · " + esc(stOf(nx)) : " · ainda não está na estante"}</span></span></span>` : ""}</button>`; }
   const notasH = notas.length ? `<div style="display:flex;flex-direction:column;gap:12px">${notas.map(n => noteHtml(n, true)).join("")}</div>` : `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nenhuma nota ainda</b><span class="muted">As citações que você salvar aparecem aqui.</span></div>`;
-  return `<div class="page-top between"><div><p class="muted" style="margin:0;text-transform:capitalize">${esc(dia)}</p><h1 class="disp" style="font-size:clamp(30px,3vw,40px)">Olá, ${esc(pf.nome.split(" ")[0] || "")}</h1></div>
+  return `<div class="page-top between"><div><p class="muted" style="margin:0">${esc(dia)}</p><h1 class="disp" style="font-size:clamp(30px,3vw,40px)">Olá, ${esc(pf.nome.split(" ")[0] || "")}</h1></div>
   <div class="row"><button class="iconbtn mobonly" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}">${svg(escuro() ? UI.sol : UI.moon)}</button><button class="iconbtn" data-a="go" data-r="compras" aria-label="Compras">${svg(UI.compras)}</button><button data-a="go" data-r="perfil" aria-label="Perfil" class="avatar" style="width:48px;height:48px;border:0;${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(48, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div></div>
   ${syncMsg ? offline() : ""}
   <div class="dash">
@@ -375,36 +375,37 @@ function livroView(id) {
   const estudos = all().filter(x => (x.liga || []).includes(b.id)), sobre = (b.liga || []).map(byId).filter(Boolean);
   const T = trilhas().filter(t => t.itens.includes(b.id));
   const notas = Object.values(S.notas).filter(n => n.livro === b.id).sort((a, c) => (c.ts || 0) - (a.ts || 0));
-  const c = corDe(b);
-  return `<div class="hero" style="--c:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar" style="background:var(--card);color:var(--ink)">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro" style="background:var(--card);color:var(--ink)">${svg(UI.trash)}</button>` : "<span></span>"}</div>
-    <div style="margin-top:6px;box-shadow:0 18px 30px rgb(60 30 150/.3);border-radius:6px 12px 12px 6px">${cover(b, 138, 200)}</div>
-    <button class="btn ink" style="margin-top:18px" data-a="edabre" data-id="${esc(b.id)}">${svg(UI.edit, "i")} Editar edição</button>
-    <span class="small" style="margin-top:8px;color:var(--acc2);text-align:center">${capaDe(b) ? `<button class="link" style="padding:0;min-height:44px;color:inherit" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : "Capa gerada. Escolha a sua edição para usar a capa dela."}</span></div>
+  const edicao = e.edicao || (String(b.id).startsWith("X") ? b.ed : "") || "";
+  const temTr = T.length || sobre.length || estudos.length, aberta = V.notaAberta === b.id;
+  const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
+  return `<div class="page-top between"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro">${svg(UI.trash)}</button>` : "<span></span>"}</div>
+  <div class="ficha">${cover(b, 104, 152)}<div>
+    <h1 class="disp">${esc(b.ti)}</h1><p class="muted">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
+    <p class="muted small">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
+    <div class="row" style="flex-wrap:wrap;gap:0 16px"><button class="link" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button>${capaDe(b) ? `<button class="link" style="color:var(--mut)" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : ""}</div></div></div>
   ${syncMsg ? offline() : ""}
-  <div class="wide2" style="margin-top:20px"><div>
-  <h1 class="disp" style="font-size:40px">${esc(b.ti)}</h1><p class="muted" style="margin:6px 0 0">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
-  <div class="chips" style="margin-top:10px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${b.tr && b.tr !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(b.tr)}</span>` : ""}</div>
-  <div class="seg" style="margin-top:18px">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${esc(b.id)}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div><p class="muted small" style="margin:8px 2px 0">“Tenho” pode ficar marcado junto com “Lendo” ou “Lido”.</p>
+  <div class="chips" style="margin-top:12px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${b.tr && b.tr !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(b.tr)}</span>` : ""}</div>
+  <div class="wide2" style="margin-top:14px"><div>
+  <div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${esc(b.id)}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
   ${progCard(b)}
-  <div class="grid2" style="margin-top:12px"><label class="field card" style="padding:10px 14px;gap:2px">Comecei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="ini" value="${esc(e.ini || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label><label class="field card" style="padding:10px 14px;gap:2px">Terminei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="fim" value="${esc(e.fim || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label></div>
-  <div class="card between" style="margin-top:8px;padding:4px 8px 4px 16px"><span class="small muted" style="font-weight:600">Avaliação</span><span class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-a="av" data-id="${esc(b.id)}" data-n="${n}" class="${n <= av ? "on" : ""}" aria-label="${n} de 5" aria-pressed="${n <= av}">★</button>`).join("")}</span></div>
-  <label class="field" style="margin-top:12px">Edição que tenho<input type="text" data-a="edicao" data-id="${esc(b.id)}" value="${esc(e.edicao || "")}" placeholder="Tradutor, editora" maxlength="200"></label>
-  ${info.length ? `<div class="card" style="margin-top:14px;padding:4px 16px">${info.map(([k, v]) => `<div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line2)"><span class="small muted" style="font-weight:600">${esc(k)}</span><span style="font-size:15px">${esc(v)}</span></div>`).join("")}</div>` : ""}
-  </div><div>
-  ${T.length ? `<div class="sec"><div class="sec-h"><h2>Nas trilhas</h2></div><div class="tgrid">${T.map((t, i) => { const it = t.itens.map(byId).filter(Boolean), lid = it.filter(x => stOf(x) === "Lido").length; return `<button data-a="trilha" data-id="${esc(t.id)}" class="${i === 0 ? "dark" : "card"} tcard" style="text-align:left;display:flex;flex-direction:column;gap:10px;color:${i === 0 ? "" : "var(--ink)"};border-radius:22px"><span class="small" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7">Trilha</span><span class="disp" style="font-size:clamp(22px,2vw,28px);font-weight:700;line-height:1.05">${esc(t.nome)}</span><span class="bar" style="height:8px;background:${i === 0 ? "rgb(255 255 255/.15)" : ""}"><i style="width:${it.length ? lid / it.length * 100 : 0}%;background:${i === 0 ? "var(--lime)" : "var(--acc)"}"></i></span><span class="small" style="opacity:.8">${lid} de ${it.length}</span></button>`; }).join("")}</div></div>` : ""}
-  ${sobre.length ? `<div class="sec"><div class="sec-h"><h2>Estuda estas obras</h2></div><div class="card list">${sobre.map(bookRow).join("")}</div></div>` : ""}
-  ${estudos.length ? `<div class="sec"><div class="sec-h"><h2>Estudos sobre esta obra</h2></div><div class="card list">${estudos.map(bookRow).join("")}</div></div>` : ""}
-  <div class="sec" id="anot"><div class="sec-h"><h2>Anotações</h2></div><div style="display:flex;flex-direction:column;gap:12px">${notas.map(n => noteHtml(n, false)).join("")}
-  <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px"><div class="seg">${[["citacao", "Citação"], ["nota", "Nota"]].map(([k, n]) => `<button data-a="ntype" data-v="${k}" aria-pressed="${V.ntype === k}">${n}</button>`).join("")}</div>
+  <div class="sec" id="anot"><div class="sec-h" style="align-items:center"><h2>Anotações</h2><button class="btn ink" style="min-height:44px;font-size:14px" data-a="notanova" data-id="${esc(b.id)}" aria-expanded="${aberta}">${aberta ? "Fechar" : "+ Nova"}</button></div><div style="display:flex;flex-direction:column;gap:12px">${notas.map(n => noteHtml(n, false)).join("")}
+  ${aberta ? `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px"><div class="seg">${[["citacao", "Citação"], ["nota", "Nota"]].map(([k, n]) => `<button data-a="ntype" data-v="${k}" aria-pressed="${V.ntype === k}">${n}</button>`).join("")}</div>
   <label class="field">Texto<textarea id="n-txt" maxlength="4000" placeholder="${V.ntype === "citacao" ? "Copie aqui o trecho" : "O que você pensou"}"></textarea></label>
   <label class="field">Onde (canto, verso, página)<input type="text" id="n-ref" maxlength="120" placeholder="Ex.: Canto I, v. 1–7"></label>
-  <button class="btn wide" data-a="savenote" data-id="${esc(b.id)}">Salvar anotação</button></div></div></div>
+  <button class="btn wide" data-a="savenote" data-id="${esc(b.id)}">Salvar anotação</button></div>` : ""}</div></div>
+  </div><div class="dobras">
+  ${secao("datas", "Datas e avaliação", `<div class="grid2" style="margin-top:12px"><label class="field card" style="padding:10px 14px;gap:2px">Comecei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="ini" value="${esc(e.ini || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label><label class="field card" style="padding:10px 14px;gap:2px">Terminei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="fim" value="${esc(e.fim || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label></div>
+  <div class="card between" style="margin-top:8px;padding:4px 8px 4px 16px"><span class="small muted" style="font-weight:600">Avaliação</span><span class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-a="av" data-id="${esc(b.id)}" data-n="${n}" class="${n <= av ? "on" : ""}" aria-label="${n} de 5" aria-pressed="${n <= av}">★</button>`).join("")}</span></div>`)}
+  ${info.length ? secao("obra", "Sobre a obra", `<div style="padding:0 0 4px">${info.map(([k, v]) => `<div style="display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:1px solid var(--line2)"><span class="small muted" style="font-weight:600">${esc(k)}</span><span style="font-size:15px">${esc(v)}</span></div>`).join("")}</div>`) : ""}
+  ${temTr ? secao("trilhas", "Trilhas e estudos", `${T.length ? `<div class="sec"><div class="sec-h"><h2>Nas trilhas</h2></div><div class="tgrid">${T.map((t, i) => { const it = t.itens.map(byId).filter(Boolean), lid = it.filter(x => stOf(x) === "Lido").length; return `<button data-a="trilha" data-id="${esc(t.id)}" class="${i === 0 ? "dark" : "card"} tcard" style="text-align:left;display:flex;flex-direction:column;gap:10px;color:${i === 0 ? "" : "var(--ink)"};border-radius:22px"><span class="small" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7">Trilha</span><span class="disp" style="font-size:clamp(22px,2vw,28px);font-weight:700;line-height:1.05">${esc(t.nome)}</span><span class="bar" style="height:8px;background:${i === 0 ? "rgb(255 255 255/.15)" : ""}"><i style="width:${it.length ? lid / it.length * 100 : 0}%;background:${i === 0 ? "var(--lime)" : "var(--acc)"}"></i></span><span class="small" style="opacity:.8">${lid} de ${it.length}</span></button>`; }).join("")}</div></div>` : ""}
+  ${sobre.length ? `<div class="sec"><div class="sec-h"><h2>Estuda estas obras</h2></div><div class="card list">${sobre.map(bookRow).join("")}</div></div>` : ""}
+  ${estudos.length ? `<div class="sec"><div class="sec-h"><h2>Estudos sobre esta obra</h2></div><div class="card list">${estudos.map(bookRow).join("")}</div></div>` : ""}`) : ""}
   </div></div>`;
 }
 function noteHtml(n, showBook) {
   const b = byId(n.livro), c = b ? corDe(b) : "#6D3DF2", q = n.tipo === "citacao";
   return `<div class="note ${q ? "q" : ""}" style="--c:${esc(c)}">${q ? `<svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true" fill="#C9F05C"><path d="M0 24V13C0 5 4 1 11 0l1 4c-4 1-6 4-6 8h6v12zM17 24V13c0-8 4-12 11-13l1 4c-4 1-6 4-6 8h6v12z"></path></svg><span class="qt">${esc(n.texto)}</span>` : `<span class="kicker" style="color:var(--pink)">Nota</span><p>${esc(n.texto)}</p>`}
-  <div class="nm"><span>${showBook && b ? `<button data-a="livro" data-id="${esc(b.id)}" style="font-weight:800;opacity:1">${esc(b.ti)}</button>` : ""}${n.ref ? (showBook && b ? " · " : "") + esc(n.ref) : ""}</span><span class="row" style="gap:12px"><span style="opacity:.75">${esc(fmtD(n.criado))}</span><button data-a="delnote" data-id="${esc(n.id)}">Apagar</button></span></div></div>`;
+  <div class="nm"><span class="onde">${showBook && b ? `<button data-a="livro" data-id="${esc(b.id)}" style="font-weight:800;opacity:1">${esc(b.ti)}</button>` : ""}${n.ref ? `<span>${esc(n.ref)}</span>` : ""}</span><span class="row quando"><span style="opacity:.75">${esc(fmtD(n.criado))}</span><button data-a="delnote" data-id="${esc(n.id)}">Apagar</button></span></div></div>`;
 }
 
 /* ---------- trilhas ---------- */
@@ -480,25 +481,29 @@ function comprasView() {
 function adicionarView() {
   const d = ADD, P = projetos();
   if (d.proj === undefined) d.proj = V.route[1] || (P[0] && P[0].id) || "";
-  const cats = d.proj ? [...new Set(livrosDe(d.proj).map(b => catOf(b, d.proj)))] : [];
-  return `${top("Adicionar livro", { size: 32, right: `<button class="iconbtn" data-a="back" aria-label="Fechar">${svg(UI.x)}</button>` })}<div class="narrow">
-  <div style="display:flex;gap:8px;margin-top:14px"><label class="search" style="flex:1;border:2px solid var(--acc)">${svg(UI.buscar)}<span class="sr">Buscar livro por título ou autoria</span><input id="a-q" type="search" maxlength="120" value="${esc(d.q || "")}" placeholder="Título, autora ou autor" autocomplete="off" enterkeyhint="search"></label><button class="btn" data-a="asearch"${d.busy ? " disabled" : ""}>${d.busy ? "…" : "Buscar"}</button></div>
-  ${buscaAddRes(d)}
-  <p class="muted small" style="margin:14px 0 0;text-align:center">ou</p>
+  const passo = d.passo || "busca", cats = d.proj ? [...new Set(livrosDe(d.proj).map(b => catOf(b, d.proj)))] : [];
+  const cab = `${top("Adicionar livro", { size: 32, right: `<button class="iconbtn" data-a="back" aria-label="Fechar">${svg(UI.x)}</button>` })}<div class="narrow">`;
+  if (passo === "busca") return `${cab}
+  <label class="field" for="a-q" style="margin-top:14px">Título, autoria ou ISBN</label>
+  <div style="display:flex;gap:8px;margin-top:6px"><label class="search" style="flex:1;border:2px solid var(--acc)">${svg(UI.buscar)}<input id="a-q" type="search" maxlength="120" value="${esc(d.q || "")}" autocomplete="off" enterkeyhint="search"></label><button class="btn" data-a="asearch"${d.busy ? " disabled" : ""}>${d.busy ? "…" : "Buscar"}</button></div>
   <button class="btn ink wide" data-a="scan" style="margin-top:10px"${scan ? " hidden" : ""}>${svg(UI.scan, "i")} Ler código de barras</button>
   <div id="scan"${scan ? "" : " hidden"}><div class="scanbox"><video id="scan-v" playsinline muted autoplay></video><div class="scanframe"></div><div class="scanline"></div></div><p class="muted small" id="scan-msg" style="text-align:center">Aponte para o código de barras do livro.</p><button class="btn ghost wide" data-a="scanstop">Cancelar leitura</button></div>
-  <label class="field" style="margin-top:16px">Ou digite o ISBN<span style="display:flex;gap:8px"><input type="text" id="a-isbn" inputmode="numeric" maxlength="20" placeholder="978…" value="${esc(d.isbn || "")}" style="border-radius:25px"><button class="btn ink" data-a="isbn">Buscar</button></span></label>
-  <p class="muted small" style="margin:8px 0 0" role="status">${esc(d.msg || "Busca a sua edição na Martins Fontes Paulista, BrasilAPI, Google Books e Open Library.")}</p>
-  ${d.ti ? `<div class="card row" style="margin-top:14px;padding:12px;gap:14px">${cover({ id: "_", ti: d.ti, au: d.au, capa: d.capa, projs: d.proj ? [d.proj] : [] }, 56, 80)}<span style="display:flex;flex-direction:column"><b>${esc(d.ti)}</b><span class="muted small">${esc(d.au || "")}${d.ed ? " · " + esc(d.ed) : ""}</span></span></div>` : ""}
-  ${d.match && d.match.length ? `<div class="card" style="margin-top:12px;padding:12px 14px"><p class="small" style="margin:0 0 6px;font-weight:700">Já está no catálogo? Toque para marcar como “Tenho”.</p>${d.match.map(id => { const b = byId(id); return b ? `<button class="bk" data-a="claim" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span></button>` : ""; }).join("")}</div>` : ""}
-  <div style="display:flex;flex-direction:column;gap:14px;margin-top:20px">
+  <p class="muted small" style="margin:10px 0 0" role="status">${esc(d.msg || "")}</p>
+  ${buscaAddRes(d)}
+  <button class="link" data-a="amao" style="display:block;margin:10px auto 0">Não achei: preencher à mão</button></div>`;
+  const destino = `<div class="field">Status<div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="ast" data-st="${x}" aria-pressed="${x === "Tenho" ? d.tem !== false && d.st !== "Quero" : (d.st || "") === x}">${x}</button>`).join("")}</div></div>
   <div class="field">Projeto<div class="chips" style="flex-wrap:wrap">${P.map(p => `<button class="chip pj" style="--c:${esc(p.cor)}" data-a="aproj" data-id="${esc(p.id)}" aria-pressed="${d.proj === p.id}">${esc(p.nome)}</button>`).join("")}<button class="chip" data-a="aproj" data-id="" aria-pressed="${!d.proj}">Nenhum</button></div></div>
-  <div class="field">Status<div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="ast" data-st="${x}" aria-pressed="${x === "Tenho" ? d.tem !== false && d.st !== "Quero" : (d.st || "") === x}">${x}</button>`).join("")}</div><span class="muted small" style="font-weight:400">“Tenho” pode ficar marcado junto com “Lendo” ou “Lido”.</span></div>
-  <label class="field">Título<input type="text" id="a-ti" maxlength="200" value="${esc(d.ti || "")}"></label>
+  ${d.proj ? `<label class="field">Categoria no projeto (opcional)<input type="text" id="a-cat" maxlength="80" list="a-cats" value="${esc(d.cat || "")}" placeholder="Escolha ou escreva uma nova"><datalist id="a-cats">${cats.map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>` : ""}
+  <button class="btn wide" style="min-height:56px;font-size:17px" data-a="saveadd">Adicionar à biblioteca</button>`;
+  return `${cab}<button class="link" data-a="avoltar">← Voltar para a busca</button>
+  <div style="display:flex;flex-direction:column;gap:16px">
+  ${passo === "confirma" ? `<div class="row" style="gap:16px;align-items:flex-end">${cover({ id: "_", ti: d.ti, au: d.au, capa: d.capa, projs: d.proj ? [d.proj] : [] }, 104, 152)}<div><b class="disp" style="font-size:26px;overflow-wrap:anywhere">${esc(d.ti)}</b><p class="muted" style="margin:6px 0 0">${esc(d.au || "Autoria não informada")}</p>${d.ed ? `<p class="muted small" style="margin:2px 0 0">${esc(d.ed)}</p>` : ""}<button class="link" data-a="amao">Corrigir dados</button></div></div>
+  ${d.match && d.match.length ? `<div class="card" style="padding:12px 14px"><p class="small" style="margin:0 0 6px;font-weight:700">Já está no catálogo? Toque para marcar como “Tenho”.</p>${d.match.map(id => { const b = byId(id); return b ? `<button class="bk" data-a="claim" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span></button>` : ""; }).join("")}</div>` : ""}`
+  : `<label class="field">Título<input type="text" id="a-ti" maxlength="200" value="${esc(d.ti || "")}"></label>
   <label class="field">Autor(a)<input type="text" id="a-au" maxlength="160" value="${esc(d.au || "")}"></label>
   <label class="field">Edição<input type="text" id="a-ed" maxlength="200" placeholder="Tradutor, editora, ano" value="${esc(d.ed || "")}"></label>
-  ${d.proj ? `<label class="field">Categoria no projeto<input type="text" id="a-cat" maxlength="80" list="a-cats" value="${esc(d.cat || "")}" placeholder="Escolha ou escreva uma nova"><datalist id="a-cats">${cats.map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>` : ""}
-  <button class="btn wide" style="min-height:56px;font-size:17px" data-a="saveadd">Adicionar à estante</button></div></div>`;
+  <label class="field">ISBN (opcional)<input type="text" id="a-isbn" inputmode="numeric" maxlength="20" value="${esc(d.isbn || "")}"></label>`}
+  ${destino}</div></div>`;
 }
 const isIsbn = c => { c = String(c || "").replace(/\D/g, ""); if (!/^97[89]\d{10}$/.test(c)) return false; let t = 0; for (let i = 0; i < 12; i++) t += (+c[i]) * (i % 2 ? 3 : 1); return (10 - t % 10) % 10 === +c[12]; };
 const isbnFrom = v => { const c = String(v || "").replace(/[^\dXx]/g, ""); if (isIsbn(c)) return c; if (/^\d{9}[\dXx]$/.test(c)) { const b = "978" + c.slice(0, 9); let t = 0; for (let i = 0; i < 12; i++) t += (+b[i]) * (i % 2 ? 3 : 1); return b + ((10 - t % 10) % 10); } return ""; };
@@ -507,16 +512,16 @@ function buscaAddRes(d) {
   const loc = (d.loc || []).map(byId).filter(Boolean);
   const res = d.res || [];
   return (loc.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Já na sua biblioteca</p>${loc.map(b => `<button class="bk" data-a="livro" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span>${pills(b)}</button>`).join("")}</div>` : "")
-    + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Resultados · toque para preencher</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span style="white-space:normal">${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span>${r.br ? `<span class="pill br">Edição BR</span>` : ""}</button>`).join("")}</div>`
+    + (res.length ? `<div class="card" style="margin-top:12px;padding:10px 14px"><p class="small" style="margin:0 0 4px;font-weight:700">Escolha a sua edição</p>${res.map((r, i) => `<button class="bk" data-a="apick" data-i="${i}">${cover({ id: "_r" + i, ti: r.ti, au: r.au, capa: r.capa, projs: d.proj ? [d.proj] : [] }, 40, 58)}<span class="t"><b>${esc(r.ti)}</b><span style="white-space:normal">${esc(r.au || "Autoria não informada")}${r.ed ? " · " + esc(r.ed) : ""}</span></span>${r.br ? `<span class="pill br">Edição BR</span>` : ""}</button>`).join("")}</div>`
       : d.res && !d.busy ? `<p class="muted small" style="margin:10px 0 0">${d.falhou ? "As bases de livros não responderam. Confira a internet e tente de novo." : "Nada encontrado nas bases. Tente o título com a autoria (ex.: “Eros Anne Carson”) ou preencha à mão."}</p>` : "");
 }
 let buscaVez = 0;
 async function buscaLivros(q) {
   q = String(q || "").trim().slice(0, 120);
   if (q.length < 2) return toast("Digite pelo menos 2 letras");
-  const cod = isbnFrom(q); if (cod && V.route[0] === "adicionar") { ADD.res = ADD.loc = null; ADD.isbn = cod; return lookup(cod); }
+  const cod = isbnFrom(q); if (cod && V.route[0] === "adicionar") { ADD.res = ADD.loc = null; ADD.q = q; ADD.isbn = cod; return lookup(cod); }
   const nq = norm(q);
-  ADD.q = q; ADD.busy = true; ADD.loc = all().filter(b => norm(`${b.ti} ${b.au}`).includes(nq)).slice(0, 5).map(b => b.id); render();
+  ADD.q = q; ADD.msg = ""; ADD.busy = true; ADD.loc = all().filter(b => norm(`${b.ti} ${b.au}`).includes(nq)).slice(0, 5).map(b => b.id); render();
   /* O servidor (/api/livros) consulta livrarias brasileiras, Google Books e Open Library e devolve
      uma linha por edição (ISBN), com as brasileiras primeiro. */
   const vez = ++buscaVez; let r = null; try { r = await api("GET", null, LIVROS + "?q=" + encodeURIComponent(q)); } catch (e) {}
@@ -620,9 +625,9 @@ async function lookup(isbn) {
   if (V.route[0] !== "adicionar") return;
   if (info && info.rede) { ADD.msg = "As bases de livros não responderam. Tente de novo."; ADD.match = []; return render(); }
   if (!info) { ADD.msg = "Não encontrei esse ISBN nas bases. Preencha à mão."; ADD.match = []; return render(); }
-  Object.assign(ADD, { ti: info.ti, au: info.au, ed: info.ed, capa: info.capa, isbn: info.isbn, pags: info.pags || 0 }, { msg: info.capa ? "Encontrado. Confira os campos e salve." : "Encontrado, mas sem capa desta edição nas bases. Confira os campos e salve." });
+  Object.assign(ADD, { ti: info.ti, au: info.au, ed: info.ed, capa: info.capa, isbn: info.isbn, pags: info.pags || 0 }, { passo: "confirma", msg: "" });
   const t = norm(info.ti); ADD.match = CAT.filter(b => { const n = norm(String(b.ti).split(/[(:;]/)[0]); return n.length >= 4 && (t.includes(n) || n.includes(t)); }).slice(0, 3).map(b => b.id);
-  render();
+  render(); scrollTo(0, 0);
 }
 
 /* ---------- perfil ---------- */
@@ -895,8 +900,8 @@ function sideHtml() {
   <button class="btn lime wide" data-a="go" data-r="adicionar">${svg(UI.add, "i")} Adicionar livro</button>`;
 }
 function navHtml() {
-  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0 === "fisica" ? "inicio" : r0;
-  return [["inicio", "Início", UI.inicio], ["buscar", "Buscar", UI.buscar], ["adicionar", "Adicionar livro", UI.add], ["notas", "Notas", UI.notas], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" aria-label="${n}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}</button>`).join("");
+  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0 === "notas" || r0 === "compras" ? "inicio" : r0;
+  return [["inicio", "Início", UI.inicio], ["fisica", "Estante", UI.estante], ["adicionar", "Adicionar", UI.add], ["buscar", "Buscar", UI.buscar], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}<span>${n}</span></button>`).join("");
 }
 function render() {
   document.body.classList.toggle("out", !V.auth);
@@ -923,7 +928,7 @@ document.addEventListener("click", async e => {
   const d = t.dataset, a = d.a;
   if (a === "showpw") { V.showpw = !V.showpw; const i = $("#lg-pw"); i.type = V.showpw ? "text" : "password"; t.textContent = V.showpw ? "Ocultar" : "Mostrar"; return; }
   if (!V.auth) return;
-  if (["data", "edicao", "prog"].includes(a)) return;
+  if (["data", "prog"].includes(a)) return;
   e.preventDefault();
   switch (a) {
     case "back": return back();
@@ -940,10 +945,10 @@ document.addEventListener("click", async e => {
     case "coldesfaz": return desfazColocar();
     case "colmesmo": { const x = COL.aviso; if (x) { COL.aviso = null; marcaNaEstante(byId(x.id), x.info, true); } return; }
     case "coloutra": { const x = COL.aviso; if (x) { COL.aviso = null; novoNaEstante(x.info, byId(x.id)); } return; }
-    case "colmao": ADD = { isbn: (COL.aviso || {}).isbn || "", ti: ADD.q || "", msg: "Preencha os campos e salve." }; return go("adicionar");
+    case "colmao": ADD = { isbn: (COL.aviso || {}).isbn || "", ti: ADD.q || "", passo: "manual" }; return go("adicionar");
     case "go": if (d.r === "adicionar") { ADD = { proj: d.p !== undefined ? d.p : undefined }; } if (d.r === "perfil-editar") { V.draftPf = null; V.origPf = null; } if (d.r === "projeto-novo" || d.r === "projeto-editar") V.draftPj = null; return d.id ? go(d.r, d.id) : go(d.r);
     case "projeto": return go("projeto", d.id);
-    case "livro": V.fis.sel = ""; go("livro", d.id); if (d.foco === "nota") setTimeout(() => { const n = $("#anot"); if (n) n.scrollIntoView({ behavior: "smooth" }); }, 80); return;
+    case "livro": V.fis.sel = ""; go("livro", d.id); if (d.foco === "nota") V.notaAberta = d.id; if (d.foco === "nota") setTimeout(() => { const n = $("#anot"); if (n) n.scrollIntoView({ behavior: "smooth" }); }, 80); return;
     case "lista": V.st = ""; V.sort = "ord"; return go("lista", d.p, d.c, d.t || "");
     case "trilha": return go("trilha", d.id);
     case "tipo": V.tipo[d.p] = d.v; return render();
@@ -963,6 +968,8 @@ document.addEventListener("click", async e => {
     case "edsalva": return edSalva();
     case "tiracapa": return setEst(d.id, { capa: "", capaT: 1, capaI: isbnDe(byId(d.id) || {}) });
     case "ntype": V.ntype = d.v; return render();
+    case "notanova": V.notaAberta = V.notaAberta === d.id ? "" : d.id; render(); if (V.notaAberta) { const f = $("#n-txt"); if (f) f.focus(); } return;
+    case "dobra": V.sec = V.sec || {}; V.sec[d.v] = !V.sec[d.v]; return render();
     case "savenote": { const txt = $("#n-txt").value.trim(); if (!txt) return toast("Escreva o texto primeiro"); const id = newId("n"), ref = $("#n-ref").value.trim(); $("#n-txt").value = ""; $("#n-ref").value = ""; put("notas", id, { id, livro: d.id, tipo: V.ntype, texto: txt.slice(0, 4000), ref: ref.slice(0, 120), criado: today(), ts: Date.now() }); return toast("Anotação salva"); }
     case "delnote": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("notas", d.id, null); return toast("Anotação apagada");
     case "delbook": if (!t.dataset.sure) { t.dataset.sure = "1"; toast("Toque de novo na lixeira para remover"); return; } put("extras", d.id, null); back(); return toast("Livro removido");
@@ -974,12 +981,13 @@ document.addEventListener("click", async e => {
     case "scan": return startScan();
     case "scanstop": stopScan(); if (ED) { edLe(); edMostra(); } return;
     case "asearch": keepDraft(); return buscaLivros(ADD.q);
-    case "apick": { keepDraft(); const r = (ADD.res || [])[+d.i]; if (!r) return; Object.assign(ADD, { ti: r.ti, au: r.au, ed: r.ed, capa: r.capa, isbn: r.isbn || "", pags: r.pags || 0, msg: "Preenchido. Confira os campos e salve." }); ADD.res = null; ADD.loc = null; render(); const f = $("#a-ti"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-    case "isbn": { const c = isbnFrom($("#a-isbn").value); if (!c) return toast("ISBN inválido. Confira os números."); keepDraft(); ADD.isbn = c; return lookup(c); }
+    case "apick": { keepDraft(); const r = (ADD.res || [])[+d.i]; if (!r) return; Object.assign(ADD, { ti: r.ti, au: r.au, ed: r.ed, capa: r.capa, isbn: r.isbn || "", pags: r.pags || 0, passo: "confirma", msg: "", match: [] }); render(); scrollTo(0, 0); return; }
+    case "amao": keepDraft(); if (!ADD.passo || ADD.passo === "busca") { const c = isbnFrom(ADD.q); ADD.isbn = c; ADD.ti = c ? "" : ADD.q || ""; ADD.au = ADD.ed = ADD.capa = ""; ADD.pags = 0; } stopScan(); ADD.passo = "manual"; render(); return scrollTo(0, 0);
+    case "avoltar": keepDraft(); Object.assign(ADD, { passo: "busca", ti: "", au: "", ed: "", capa: "", isbn: "", pags: 0, match: [], msg: "" }); return render();
     case "aproj": keepDraft(); ADD.proj = d.id; ADD.cat = ""; return render();
     case "ast": keepDraft(); if (d.st === "Tenho") { const on = !(ADD.tem !== false && ADD.st !== "Quero"); ADD.tem = on; if (on && ADD.st === "Quero") ADD.st = ""; } else if (d.st === "Quero") { ADD.st = ADD.st === "Quero" ? "" : "Quero"; if (ADD.st) ADD.tem = false; } else ADD.st = ADD.st === d.st ? "" : d.st; return render();
     case "claim": { const p = { tem: true }; if (stOf(byId(d.id)) === "Quero") p.status = ""; if (ADD.ed) p.edicao = ADD.ed.slice(0, 200); if (ADD.isbn) p.isbn = ADD.isbn; if (ADD.capa) p.capa = ADD.capa; setEst(d.id, p); toast("Marcado como Tenho"); return go("livro", d.id); }
-    case "saveadd": { keepDraft(); const ti = (ADD.ti || "").trim(); if (!ti) return toast("O título é obrigatório"); const id = newId("X"), st = ADD.st || "", tem = ADD.tem !== false && st !== "Quero";
+    case "saveadd": { keepDraft(); const ti = (ADD.ti || "").trim(); if (!ti) return toast("O título é obrigatório"); if (ADD.isbn) { const c = isbnFrom(ADD.isbn); if (!c) return toast("ISBN inválido. Confira os números."); ADD.isbn = c; } const id = newId("X"), st = ADD.st || "", tem = ADD.tem !== false && st !== "Quero";
       const b = { id, tp: "F", ti: ti.slice(0, 200), au: (ADD.au || "").trim().slice(0, 160), ed: (ADD.ed || "").trim().slice(0, 200), projs: ADD.proj ? [ADD.proj] : [], tr: (ADD.cat || "").trim().slice(0, 80) || "Sem categoria", dt: "", why: "", st0: "", ts: Date.now() };
       if (ADD.isbn) b.isbn = ADD.isbn; if (ADD.capa) b.capa = ADD.capa;
       put("extras", id, b); const p = { status: st, tem }; if (ADD.pags > 0 && ADD.pags < 20000) p.pags = Math.round(ADD.pags); if (st === "Lendo") p.ini = today(); if (st === "Lido") p.fim = today(); setEst(id, p); ADD = {}; toast("Adicionado"); return go("livro", id); }
@@ -1054,7 +1062,6 @@ document.addEventListener("change", e => {
   const el = e.target;
   if (el.id === "sortf") { V.sort = el.value; return render(); }
   if (el.dataset.a === "data") return setEst(el.dataset.id, { [el.dataset.k]: /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : "" });
-  if (el.dataset.a === "edicao") { setEst(el.dataset.id, { edicao: el.value.trim().slice(0, 200) }); return toast("Edição salva"); }
   if (el.dataset.a === "prog") { const k = el.dataset.k, max = k === "pct" ? 100 : 20000, v = Math.max(0, Math.min(max, Math.round(+el.value || 0)));
     const p = { [k]: v }; if (k === "pct") p.pmodo = "pct"; else p.pmodo = "pag";
     const e0 = S.est[el.dataset.id] || {}; if (k === "pag" && e0.pags && v > e0.pags) p.pag = +e0.pags;
