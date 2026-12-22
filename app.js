@@ -374,14 +374,15 @@ function livroView(id) {
   const edicao = e.edicao || (String(b.id).startsWith("X") ? b.ed : "") || "";
   const temTr = T.length || sobre.length || estudos.length;
   const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
-  return `<div class="hero capahero" style="--c:${esc(corDe(b))}"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro">${svg(UI.trash)}</button>` : "<span></span>"}</div>
-    <div class="capa">${cover(b, 138, 200)}</div>
-    <h1 class="disp">${esc(b.ti)}</h1><p>${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
-    <p class="small">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
-    <div class="row" style="flex-wrap:wrap;justify-content:center;gap:0 16px"><button class="link" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button>${capaDe(b) ? `<button class="link" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : ""}</div></div>
+  return `<div class="hero" style="--c:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar" style="background:var(--card);color:var(--ink)">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro" style="background:var(--card);color:var(--ink)">${svg(UI.trash)}</button>` : "<span></span>"}</div>
+    <div style="margin-top:6px;box-shadow:0 18px 30px rgb(60 30 150/.3);border-radius:6px 12px 12px 6px">${cover(b, 138, 200)}</div>
+    <button class="btn ink" style="margin-top:18px" data-a="edabre" data-id="${esc(b.id)}">${svg(UI.edit, "i")} Editar edição</button>
+    <span class="small" style="margin-top:8px;color:var(--acc2);text-align:center">${capaDe(b) ? `<button class="link" style="padding:0;min-height:44px;color:inherit" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : "Capa gerada. Escolha a sua edição para usar a capa dela."}</span></div>
   ${syncMsg ? offline() : ""}
   <div class="chips" style="margin-top:12px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${b.tr && b.tr !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(b.tr)}</span>` : ""}</div>
-  <div class="wide2" style="margin-top:14px"><div>
+  <div class="wide2" style="margin-top:20px"><div>
+  <h1 class="disp" style="font-size:40px;overflow-wrap:anywhere">${esc(b.ti)}</h1><p class="muted" style="margin:6px 0 0">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
+  <p class="muted small" style="margin:4px 0 14px">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
   <div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${esc(b.id)}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
   ${progCard(b)}
   </div><div class="dobras">
