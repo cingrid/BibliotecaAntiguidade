@@ -2,7 +2,7 @@
 // Estratégia "rede primeiro": com internet, sempre busca a versão nova (e atualiza a cópia guardada);
 // sem internet, usa a última cópia guardada. Os dados pessoais (/api/) nunca entram neste cache:
 // eles ficam no armazenamento do app (pk-cache) e as mudanças na fila (pk-fila).
-const VERSAO = "pinakes-v9";
+const VERSAO = "pinakes-v10";
 const ARQUIVOS = ["/", "/index.html", "/app.js", "/app.css", "/catalog.json", "/projetos.json", "/manifest.webmanifest", "/icons/favicon.svg", "/icons/icon-192.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
