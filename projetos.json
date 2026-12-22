@@ -21,7 +21,7 @@
   {
    "id": "shakespeare",
    "nome": "Shakespeare",
-   "sub": "As peças, começando por Macbeth.",
+   "sub": "As peças e os poemas, por gênero.",
    "cor": "#1F8A70",
    "icone": "sha",
    "org": "cat",
@@ -45,6 +45,33 @@
    ],
    "trp": {
     "shakespeare": "Tragédias"
+   }
+  },
+  "R03": {
+   "projs": [
+    "antiguidade",
+    "shakespeare"
+   ],
+   "trp": {
+    "shakespeare": "Tragédias"
+   }
+  },
+  "R04": {
+   "projs": [
+    "antiguidade",
+    "shakespeare"
+   ],
+   "trp": {
+    "shakespeare": "Tragédias"
+   }
+  },
+  "R05": {
+   "projs": [
+    "antiguidade",
+    "shakespeare"
+   ],
+   "trp": {
+    "shakespeare": "Comédias"
    }
   }
  }
