@@ -253,28 +253,25 @@ function inicio() {
   const tudo = contar(all());
   const d = new Date(), dia = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
   const em = trilhas().map(t => { const it = t.itens.map(byId).filter(Boolean); return { t, it, lid: it.filter(b => stOf(b) === "Lido").length }; }).filter(x => x.lid > 0 && x.lid < x.it.length).sort((a, b) => b.lid / b.it.length - a.lid / a.it.length)[0];
-  const notas = Object.values(S.notas).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 2);
   const cont = lendo.length ? `<div class="${lendo.length > 1 ? "hscroll" : ""}">${lendo.map(b => `<div class="dark" style="padding:22px;display:flex;flex-direction:column;gap:18px;height:100%;box-sizing:border-box;${lendo.length > 1 ? "flex:none;width:min(420px,85vw)" : ""}">
     <div class="between"><span class="kicker" style="color:var(--lime)">Continue lendo</span>${projsOf(b)[0] ? `<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:12px;background:${esc(corDe(b))};color:#fff">${esc((proj(projsOf(b)[0]) || {}).nome || "")}</span>` : ""}</div>
     <button data-a="livro" data-id="${esc(b.id)}" style="all:unset;cursor:pointer;display:flex;gap:18px;align-items:center">${cover(b, 84, 120)}<span style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="disp" style="font-size:${lendo.length > 1 ? "clamp(24px,2.2vw,32px)" : "clamp(30px,3.2vw,42px)"};font-weight:700;overflow-wrap:anywhere">${esc(b.ti)}</span><span style="font-size:15px;opacity:.75">${esc(b.au)}${(S.est[b.id] || {}).ini ? " · desde " + esc(fmtD(S.est[b.id].ini)) : ""}</span>${(() => { const pr = progOf(b); return pr ? `<span class="bar" style="height:8px;margin-top:6px;background:rgb(255 255 255/.15)"><i style="width:${pr.pct || 0}%;background:var(--lime)"></i></span><span style="font-size:13px;font-weight:700;color:var(--lime)">${esc(progTxt(pr))}</span>` : `<span style="font-size:13px;opacity:.6">Toque para registrar a página</span>`; })()}</span></button>
-    <div class="grid2" style="margin-top:auto"><button class="btn" style="background:#F0EEE9;color:#1B1238" data-a="livro" data-id="${esc(b.id)}" data-foco="nota">+ Anotação</button><button class="btn" style="background:none;border:1.5px solid rgb(255 255 255/.35);color:inherit" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div></div>`).join("")}</div>`
+    <div class="grid2" style="margin-top:auto"><button class="btn" style="background:#F0EEE9;color:#1B1238" data-a="livro" data-id="${esc(b.id)}">Abrir livro</button><button class="btn" style="background:none;border:1.5px solid rgb(255 255 255/.35);color:inherit" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div></div>`).join("")}</div>`
     : `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nada em leitura</b><span class="muted">Abra um livro e marque “Lendo”.</span></div>`;
   const mini = (n, t, cor) => `<div style="display:flex;flex-direction:column;gap:2px"><b class="disp" style="font-size:34px${cor ? ";color:" + cor : ""}">${n}</b><span class="small muted">${t}</span></div>`;
-  const resumo = `<div class="card" style="padding:20px;display:flex;flex-direction:column;gap:16px;height:100%;box-sizing:border-box"><span class="kicker muted">Seu ${ANO}</span><div class="grid2" style="gap:18px 12px">${mini(la.length, "lidos no ano")}${mini(lendo.length, "lendo agora", "var(--acc)")}<button data-a="go" data-r="fisica" style="all:unset;cursor:pointer" class="miniest">${mini(tudo.Tem, "na estante ›")}</button>${mini(quero().length, "para comprar", "var(--pink)")}</div>${meta ? `<div><span class="bar" style="height:10px"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:var(--lime)"></i></span><p class="small muted" style="margin:6px 0 0">${la.length} de ${meta} da meta</p></div>` : `<button class="link" style="align-self:flex-start;padding:0;min-height:32px" data-a="go" data-r="perfil-editar">Definir meta do ano</button>`}</div>`;
+  const resumo = `<div class="card" style="padding:20px;display:flex;flex-direction:column;gap:16px;height:100%;box-sizing:border-box"><span class="kicker muted">Seu ${ANO}</span><div class="grid2" style="gap:18px 12px">${mini(la.length, "lidos no ano")}${mini(lendo.length, "lendo agora", "var(--acc)")}<button data-a="go" data-r="fisica" style="all:unset;cursor:pointer" class="miniest">${mini(tudo.Tem, "na estante ›")}</button>${mini(quero().length, "quero ler", "var(--pink)")}</div>${meta ? `<div><span class="bar" style="height:10px"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:var(--lime)"></i></span><p class="small muted" style="margin:6px 0 0">${la.length} de ${meta} da meta</p></div>` : `<button class="link" style="align-self:flex-start;padding:0;min-height:32px" data-a="go" data-r="perfil-editar">Definir meta do ano</button>`}</div>`;
   let prox = `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nenhuma trilha em andamento</b><span class="muted">Termine o primeiro livro de uma trilha para ela aparecer aqui.</span></div>`;
   if (em) { const nx = em.it.find(b => stOf(b) !== "Lido"); prox = `<button data-a="trilha" data-id="${esc(em.t.id)}" style="all:unset;cursor:pointer;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:24px;background:var(--soft)">
     <span class="between small" style="font-weight:700"><span style="color:var(--acc2)">${esc(em.t.nome)}</span><span class="muted">${em.lid} de ${em.it.length}</span></span><span class="trail">${em.it.map(b => `<i style="--c:${stOf(b) === "Lido" ? "var(--acc)" : "rgb(109 61 242/.18)"}"></i>`).join("")}</span>
     ${nx ? `<span style="display:flex;gap:14px;align-items:center">${cover(nx, 52, 74)}<span style="display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700;line-height:1.1">${esc(nx.ti)}</span><span class="muted small">${esc(nx.au)}${stOf(nx) ? " · " + esc(stOf(nx)) : " · ainda não está na estante"}</span></span></span>` : ""}</button>`; }
-  const notasH = notas.length ? `<div style="display:flex;flex-direction:column;gap:12px">${notas.map(n => noteHtml(n, true)).join("")}</div>` : `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nenhuma nota ainda</b><span class="muted">As citações que você salvar aparecem aqui.</span></div>`;
   return `<div class="page-top between"><div><p class="muted" style="margin:0">${esc(dia)}</p><h1 class="disp" style="font-size:clamp(30px,3vw,40px)">Olá, ${esc(pf.nome.split(" ")[0] || "")}</h1></div>
-  <div class="row"><button class="iconbtn mobonly" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}">${svg(escuro() ? UI.sol : UI.moon)}</button><button class="iconbtn" data-a="go" data-r="compras" aria-label="Compras">${svg(UI.compras)}</button><button data-a="go" data-r="perfil" aria-label="Perfil" class="avatar" style="width:48px;height:48px;border:0;${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(48, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div></div>
+  <div class="row"><button class="iconbtn mobonly" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}">${svg(escuro() ? UI.sol : UI.moon)}</button><button data-a="go" data-r="perfil" aria-label="Perfil" class="avatar" style="width:48px;height:48px;border:0;${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(48, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div></div>
   ${syncMsg ? offline() : ""}
   <div class="dash">
     <section class="s8">${cont}</section>
     <section class="s4">${resumo}</section>
     <section class="s12"><div class="sec-h"><h2>Seus projetos</h2><button class="link" data-a="go" data-r="projeto-novo">+ Novo projeto</button></div><div class="grid-proj">${P.map(projCard).join("")}</div></section>
-    <section class="s6"><div class="sec-h"><h2>Próximo na trilha</h2></div>${prox}</section>
-    <section class="s6"><div class="sec-h"><h2>Últimas notas</h2><button class="link" data-a="go" data-r="notas">Ver todas</button></div>${notasH}</section>
+    <section class="s12"><div class="sec-h"><h2>Próximo na trilha</h2></div>${prox}</section>
   </div>`;
 }
 
@@ -374,25 +371,19 @@ function livroView(id) {
   const info = [["Edição sugerida", b.ed], ["Por que ler", b.why], ["Fonte antiga", b.src], [b.tp === "E" ? "Nível" : "Gênero", b.tp === "E" ? b.nv : b.gen], ["Língua", b.lg], ["Período", b.sub], ["Prioridade", b.pr ? ["", "1 · Núcleo", "2 · Essencial", "3 · Aprofundar", "4 · Hiperfoco"][b.pr] : ""], ["Indicado por", b.ind], ["Situação da edição", b.cf], ["Bilíngue", b.bi], ["ISBN", e.isbn || b.isbn]].filter(x => x[1]);
   const estudos = all().filter(x => (x.liga || []).includes(b.id)), sobre = (b.liga || []).map(byId).filter(Boolean);
   const T = trilhas().filter(t => t.itens.includes(b.id));
-  const notas = Object.values(S.notas).filter(n => n.livro === b.id).sort((a, c) => (c.ts || 0) - (a.ts || 0));
   const edicao = e.edicao || (String(b.id).startsWith("X") ? b.ed : "") || "";
-  const temTr = T.length || sobre.length || estudos.length, aberta = V.notaAberta === b.id;
+  const temTr = T.length || sobre.length || estudos.length;
   const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
-  return `<div class="page-top between"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro">${svg(UI.trash)}</button>` : "<span></span>"}</div>
-  <div class="ficha">${cover(b, 104, 152)}<div>
-    <h1 class="disp">${esc(b.ti)}</h1><p class="muted">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
-    <p class="muted small">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
-    <div class="row" style="flex-wrap:wrap;gap:0 16px"><button class="link" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button>${capaDe(b) ? `<button class="link" style="color:var(--mut)" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : ""}</div></div></div>
+  return `<div class="hero capahero" style="--c:${esc(corDe(b))}"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro">${svg(UI.trash)}</button>` : "<span></span>"}</div>
+    <div class="capa">${cover(b, 138, 200)}</div>
+    <h1 class="disp">${esc(b.ti)}</h1><p>${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
+    <p class="small">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
+    <div class="row" style="flex-wrap:wrap;justify-content:center;gap:0 16px"><button class="link" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button>${capaDe(b) ? `<button class="link" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : ""}</div></div>
   ${syncMsg ? offline() : ""}
   <div class="chips" style="margin-top:12px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${b.tr && b.tr !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(b.tr)}</span>` : ""}</div>
   <div class="wide2" style="margin-top:14px"><div>
   <div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${esc(b.id)}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
   ${progCard(b)}
-  <div class="sec" id="anot"><div class="sec-h" style="align-items:center"><h2>Anotações</h2><button class="btn ink" style="min-height:44px;font-size:14px" data-a="notanova" data-id="${esc(b.id)}" aria-expanded="${aberta}">${aberta ? "Fechar" : "+ Nova"}</button></div><div style="display:flex;flex-direction:column;gap:12px">${notas.map(n => noteHtml(n, false)).join("")}
-  ${aberta ? `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px"><div class="seg">${[["citacao", "Citação"], ["nota", "Nota"]].map(([k, n]) => `<button data-a="ntype" data-v="${k}" aria-pressed="${V.ntype === k}">${n}</button>`).join("")}</div>
-  <label class="field">Texto<textarea id="n-txt" maxlength="4000" placeholder="${V.ntype === "citacao" ? "Copie aqui o trecho" : "O que você pensou"}"></textarea></label>
-  <label class="field">Onde (canto, verso, página)<input type="text" id="n-ref" maxlength="120" placeholder="Ex.: Canto I, v. 1–7"></label>
-  <button class="btn wide" data-a="savenote" data-id="${esc(b.id)}">Salvar anotação</button></div>` : ""}</div></div>
   </div><div class="dobras">
   ${secao("datas", "Datas e avaliação", `<div class="grid2" style="margin-top:12px"><label class="field card" style="padding:10px 14px;gap:2px">Comecei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="ini" value="${esc(e.ini || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label><label class="field card" style="padding:10px 14px;gap:2px">Terminei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="fim" value="${esc(e.fim || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label></div>
   <div class="card between" style="margin-top:8px;padding:4px 8px 4px 16px"><span class="small muted" style="font-weight:600">Avaliação</span><span class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-a="av" data-id="${esc(b.id)}" data-n="${n}" class="${n <= av ? "on" : ""}" aria-label="${n} de 5" aria-pressed="${n <= av}">★</button>`).join("")}</span></div>`)}
@@ -437,47 +428,21 @@ function trilhaEditor() {
 
 /* ---------- buscar ---------- */
 function buscarView() {
-  return `${top("Buscar")}<label class="search" style="margin-top:14px;border:2px solid var(--acc)">${svg(UI.buscar)}<span class="sr">Buscar livros, trilhas e notas</span><input id="gq" type="search" value="${esc(V.q.g || "")}" placeholder="Livros, autores, trilhas, notas" autocomplete="off"></label>
-  <div class="chips" style="margin-top:12px">${[["tudo", "Tudo"], ["livros", "Livros"], ["trilhas", "Trilhas"], ["notas", "Notas"]].map(([k, n]) => `<button class="chip" data-a="btipo" data-v="${k}" aria-pressed="${V.buscaTipo === k}">${n}</button>`).join("")}</div><div id="gres">${buscaRes()}</div>`;
+  return `${top("Buscar")}<label class="search" style="margin-top:14px;border:2px solid var(--acc)">${svg(UI.buscar)}<span class="sr">Buscar livros e trilhas</span><input id="gq" type="search" value="${esc(V.q.g || "")}" placeholder="Livros, autores, trilhas" autocomplete="off"></label>
+  <div class="chips" style="margin-top:12px">${[["tudo", "Tudo"], ["livros", "Livros"], ["trilhas", "Trilhas"]].map(([k, n]) => `<button class="chip" data-a="btipo" data-v="${k}" aria-pressed="${V.buscaTipo === k}">${n}</button>`).join("")}</div><div id="gres">${buscaRes()}</div>`;
 }
 function buscaRes() {
   const q = norm(V.q.g || "").trim(), T = V.buscaTipo;
   if (q.length < 2) return `<div class="empty"><span class="muted">Digite pelo menos 2 letras.</span></div>`;
   const tr = T === "tudo" || T === "trilhas" ? trilhas().filter(t => norm(`${t.nome} ${t.para}`).includes(q)) : [];
   const L = T === "tudo" || T === "livros" ? all().filter(b => norm(`${b.ti} ${b.au} ${b.ed || ""} ${b.tr || ""}`).includes(q)) : [];
-  const N = T === "tudo" || T === "notas" ? Object.values(S.notas).filter(n => norm(`${n.texto} ${n.ref}`).includes(q)) : [];
-  if (!tr.length && !L.length && !N.length) return `<div class="card empty" style="margin-top:16px"><b class="disp">Nada encontrado</b><span class="muted">Tente outro termo ou adicione o livro pelo ISBN.</span><button class="btn" data-a="go" data-r="adicionar">Adicionar livro</button></div>`;
+  if (!tr.length && !L.length) return `<div class="card empty" style="margin-top:16px"><b class="disp">Nada encontrado</b><span class="muted">Tente outro termo ou adicione o livro pelo ISBN.</span><button class="btn" data-a="go" data-r="adicionar">Adicionar livro</button></div>`;
   return (tr.length ? `<div class="sec"><p class="kicker muted">Trilhas</p><div style="display:flex;flex-direction:column;gap:10px">${tr.map(t => `<button data-a="trilha" data-id="${esc(t.id)}" style="all:unset;cursor:pointer;border-radius:24px;background:var(--acc);color:#fff;padding:18px;display:flex;align-items:center;gap:14px"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700">${esc(t.nome)}</span><span class="small" style="opacity:.85">${esc(t.para || "")} · ${t.itens.length} livros</span></span><span style="width:44px;height:44px;border-radius:22px;background:var(--lime);color:#1B1238;display:flex;align-items:center;justify-content:center;flex:none">${svg(UI.next, "i")}</span></button>`).join("")}</div></div>` : "")
-    + (L.length ? `<div class="sec"><p class="kicker muted">Livros · ${L.length}</p><div class="card list">${L.slice(0, 60).map(bookRow).join("")}</div></div>` : "")
-    + (N.length ? `<div class="sec"><p class="kicker muted">Notas · ${N.length}</p><div class="notes">${N.map(n => noteHtml(n, true)).join("")}</div></div>` : "");
+    + (L.length ? `<div class="sec"><p class="kicker muted">Livros · ${L.length}</p><div class="card list">${L.slice(0, 60).map(bookRow).join("")}</div></div>` : "");
 }
 
-/* ---------- notas ---------- */
-function notasView() {
-  const q = norm(V.q.n || "");
-  const L = Object.values(S.notas).filter(n => (!V.nt || n.tipo === V.nt) && (!q || norm(`${n.texto} ${n.ref} ${(byId(n.livro) || {}).ti || ""}`).includes(q))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  return `${top("Notas", { sub: "Citações e anotações de todos os projetos." })}
-  <label class="search" style="margin-top:14px">${svg(UI.buscar)}<span class="sr">Buscar nas notas</span><input id="nq" type="search" value="${esc(V.q.n || "")}" placeholder="Buscar nas notas" autocomplete="off"></label>
-  <div class="chips" style="margin-top:12px">${[["", "Todas"], ["citacao", "Citações"], ["nota", "Notas"]].map(([k, n]) => `<button class="chip" data-a="nt" data-v="${k}" aria-pressed="${V.nt === k}">${n}</button>`).join("")}</div>
-  <div id="nres" class="notes" style="margin-top:16px">${L.map(n => noteHtml(n, true)).join("") || `<div class="card empty"><span style="width:72px;height:72px;border-radius:24px;background:var(--soft);display:flex;align-items:center;justify-content:center"><svg width="34" height="28" viewBox="0 0 30 24" aria-hidden="true" fill="#6D3DF2"><path d="M0 24V13C0 5 4 1 11 0l1 4c-4 1-6 4-6 8h6v12zM17 24V13c0-8 4-12 11-13l1 4c-4 1-6 4-6 8h6v12z"></path></svg></span><b class="disp">${Object.keys(S.notas).length ? "Nada encontrado" : "Nenhuma nota ainda"}</b><span class="muted">Abra um livro e use “Anotações” para guardar um trecho.</span></div>`}</div>`;
-}
-
-/* ---------- compras ---------- */
-const PUBS = ["Editora 34", "Penguin-Companhia", "Companhia das Letras", "Autêntica", "Perspectiva", "Iluminuras", "Ateliê", "Mnema", "Hedra", "Edipro", "Edusp", "Editora Unesp", "Unesp", "Editora UnB", "UnB", "Martins Fontes", "Zahar", "Cultrix", "Kotter", "7Letras", "Vozes", "Gulbenkian", "Edições 70", "Editora UFMG", "Unicamp", "Principis", "Todavia", "Fósforo", "Ubu", "Record", "Rocco", "Intrínseca", "Carambaia", "Nós", "Elefante", "Boitempo", "Bazar do Tempo", "Dublinense"];
-const pubOf = b => { const t = ((S.est[b.id] || {}).edicao || "") + " " + (b.ed || ""); let best = null, pos = 1e9; PUBS.forEach(p => { const i = t.indexOf(p); if (i >= 0 && i < pos) { pos = i; best = p; } }); return best === "Unesp" ? "Editora Unesp" : best === "UnB" ? "Editora UnB" : best === "Unicamp" ? "Editora da Unicamp" : best === "Mnema" ? "Ateliê" : best || "Editora a definir"; };
-const porEditora = L => { const m = new Map(); L.forEach(b => { const p = pubOf(b); if (!m.has(p)) m.set(p, []); m.get(p).push(b); }); return [...m].sort((a, b) => a[0] === "Editora a definir" ? 1 : b[0] === "Editora a definir" ? -1 : b[1].length - a[1].length); };
 const quero = () => all().filter(b => stOf(b) === "Quero");
-const sugestoes = () => CAT.filter(b => b.pr === 1 && !stOf(b));
-function comprasView() {
-  const tab = V.comprasTab, L = tab === "quero" ? quero() : sugestoes(), G = porEditora(L);
-  return `${top("Compras", { back: 1, sub: "Agrupadas por editora, para a próxima feira de livros." })}
-  <div class="seg" style="margin-top:16px"><button data-a="ctab" data-v="quero" aria-pressed="${tab === "quero"}">Quero comprar · ${quero().length}</button><button data-a="ctab" data-v="sug" aria-pressed="${tab === "sug"}">Sugestões · ${sugestoes().length}</button></div>
-  ${tab === "sug" ? `<p class="muted small" style="margin:12px 0 0">Livros de prioridade 1 do catálogo que ainda não estão na sua estante.</p>` : ""}
-  <div class="pubs" style="margin-top:16px">${G.map(([ed, it], i) => `<div class="${i === 0 ? "dark" : "card"}" style="padding:16px 18px 8px"><div class="between" style="padding-bottom:10px"><span class="disp" style="font-size:22px;font-weight:700">${esc(ed)}</span><span style="min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--lime);color:#1B1238;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center">${it.length}</span></div>${it.map(b => `<button data-a="livro" data-id="${esc(b.id)}" class="prow" style="border-top:1px solid ${i === 0 ? "#3A2F63" : "var(--line2)"};font-size:14px"><span class="pt">${esc(b.ti)}</span><span class="pa">${esc(String(b.au).split(/[,;(]/)[0])}</span></button>`).join("")}</div>`).join("") || `<div class="card empty"><b class="disp">Lista vazia</b><span class="muted">Abra um livro e marque “Quero”: ele aparece aqui, agrupado pela editora.</span></div>`}</div>
-  ${L.length ? `<button class="btn wide wbtn" style="margin-top:16px" data-a="copylist">Copiar lista</button>` : ""}`;
-}
 
-/* ---------- adicionar ---------- */
 function adicionarView() {
   const d = ADD, P = projetos();
   if (d.proj === undefined) d.proj = V.route[1] || (P[0] && P[0].id) || "";
@@ -895,12 +860,12 @@ const notFound = () => `${top("Não encontrado", { back: 1 })}<p class="muted">E
 /* ---------- shell ---------- */
 function sideHtml() {
   const r = TAB_OF[V.route[0]] || "inicio", P = projetos(), item = (k, ic, n) => `<button data-a="go" data-r="${k}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(ic, "i")}${n}</button>`;
-  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("fisica", UI.estante, "Estante física")}${item("notas", UI.notas, "Notas")}${item("compras", UI.compras, "Compras")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}<button data-a="tematroca">${svg(escuro() ? UI.sol : UI.moon, "i")}${escuro() ? "Tema claro" : "Tema escuro"}</button></nav>
+  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("fisica", UI.estante, "Estante física")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}<button data-a="tematroca">${svg(escuro() ? UI.sol : UI.moon, "i")}${escuro() ? "Tema claro" : "Tema escuro"}</button></nav>
   <div class="plist"><span class="kicker muted" style="padding:0 12px 6px">Projetos</span>${P.map(p => `<button data-a="projeto" data-id="${esc(p.id)}" style="${V.route[0] === "projeto" && V.route[1] === p.id ? "background:var(--soft)" : ""}"><i style="--c:${esc(p.cor)}"></i>${esc(p.nome)}</button>`).join("")}<button data-a="go" data-r="projeto-novo" style="color:var(--mut)">+ Novo projeto</button></div>
   <button class="btn lime wide" data-a="go" data-r="adicionar">${svg(UI.add, "i")} Adicionar livro</button>`;
 }
 function navHtml() {
-  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0 === "notas" || r0 === "compras" ? "inicio" : r0;
+  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0;
   return [["inicio", "Início", UI.inicio], ["fisica", "Estante", UI.estante], ["adicionar", "Adicionar", UI.add], ["buscar", "Buscar", UI.buscar], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}<span>${n}</span></button>`).join("");
 }
 function render() {
@@ -912,7 +877,7 @@ function render() {
   if (r === "colocar" && $("#col-res")) { $("#col-res").innerHTML = colocarRes(); return; } // não refaz a tela: a câmera continua aberta
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const html = r === "projeto" ? projetoView(a) : r === "lista" ? listaView(a, b, c || "") : r === "livro" ? livroView(a) : r === "trilha" ? trilhaView(a) : r === "trilha-editar" ? trilhaEditor()
-    : r === "buscar" ? buscarView() : r === "notas" ? notasView() : r === "compras" ? comprasView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
+    : r === "buscar" ? buscarView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
     : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "fisica" ? fisicaView() : r === "colocar" ? colocarView() : r === "marcar-tenho" ? marcarTenhoView() : inicio();
   if (r === "fisica") buscaCapasEstante();
   const draftNote = $("#n-txt") ? [$("#n-txt").value, $("#n-ref").value] : null;
