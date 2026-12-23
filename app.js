@@ -65,23 +65,33 @@ const ajusta = b => {
   if (e.trp) { x.trp = { ...b.trp, ...e.trp }; x.sub = ""; }
   return x;
 };
-const all = () => CAT.concat(Object.values(S.extras)).map(ajusta);
+/* Apagar não some com os dados: o item ganha a marca "apagado" (a data) e pode voltar em Configurações > Apagados. */
+const todos = () => CAT.concat(Object.values(S.extras)).map(ajusta);
+const apagadoEm = b => (S.est[b.id] || {}).apagado;
+const all = () => todos().filter(b => !apagadoEm(b));
 const byId = id => all().find(b => b.id === id);
 const stOf = b => { const e = S.est[b.id]; const st = e && ("status" in e) ? e.status : (b.st0 || ""); return st || (e && e.tem ? "Tenho" : ""); };
 /* "Tenho" é independente da leitura: um livro pode estar Lendo ou Lido e também na estante (campo tem). */
 const temOf = b => { const e = S.est[b.id] || {}; return stOf(b) === "Tenho" || e.tem === true; };
 const projsOf = b => Array.isArray(b.projs) ? b.projs : ["antiguidade"]; // livros antigos (sem projs) eram da Antiguidade
-const projetos = () => {
+const todosProjetos = () => {
   const m = new Map();
   PROJ0.forEach((p, i) => m.set(p.id, { ...p, ord: i, fixo: true }));
   Object.values(S.projetos).forEach(p => { if (p && p.id) m.set(p.id, { ...(m.get(p.id) || {}), ...p }); });
   m.forEach(p => { if (!/^#[0-9A-Fa-f]{6}$/.test(p.cor || "")) p.cor = "#6D3DF2"; if (!PICON[p.icone]) p.icone = "livro"; if (!["cat", "autor", "nenhum"].includes(p.org)) p.org = "cat"; });
-  return [...m.values()].filter(p => !p.apagado).sort((a, b) => (a.ord ?? 99) - (b.ord ?? 99) || (a.ts || 0) - (b.ts || 0));
+  return [...m.values()].sort((a, b) => (a.ord ?? 99) - (b.ord ?? 99) || (a.ts || 0) - (b.ts || 0));
 };
+const projetos = () => todosProjetos().filter(p => !p.apagado);
 const proj = id => projetos().find(p => p.id === id);
 const livrosDe = pid => all().filter(b => projsOf(b).includes(pid));
 const catOf = (b, pid) => (b.trp && b.trp[pid]) || b.tr || "Sem categoria";
-const trilhas = pid => TRILHAS0.map(t => ({ ...t, proj: t.proj || "antiguidade", fixa: true })).concat(Object.values(S.trilhas)).filter(t => t && !t.apagada && (!pid || t.proj === pid));
+/* A versão salva pela pessoa vale por cima da trilha que veio pronta (mesmo id). */
+const todasTrilhas = () => {
+  const m = new Map(TRILHAS0.map(t => [t.id, { ...t, proj: t.proj || "antiguidade" }]));
+  Object.values(S.trilhas).forEach(t => { if (t && t.id) m.set(t.id, { ...(m.get(t.id) || {}), ...t }); });
+  return [...m.values()].filter(t => Array.isArray(t.itens));
+};
+const trilhas = pid => todasTrilhas().filter(t => !t.apagada && (!pid || t.proj === pid));
 const trilha = id => trilhas().find(t => t.id === id);
 const corDe = b => { const cc = (S.est[b.id] || {}).capaCor; if (/^#[0-9a-f]{6}$/i.test(cc || "")) return cc; const p = proj(projsOf(b)[0]); return p ? p.cor : "#5E5873"; };
 /* Capa escolhida à mão: cor lisa (capaCor) ou imagem enviada (capaImg) ganham da capa da edição. */
@@ -156,9 +166,9 @@ const setEst = (id, patch) => put("est", id, Object.assign({}, S.est[id] || {}, 
 /* ---------- navegação ---------- */
 function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/"); if (location.hash !== h) location.hash = h; else { V.route = route; render(); } }
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
-addEventListener("hashchange", () => { stopScan(); edFecha(); lvFecha(); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
+addEventListener("hashchange", () => { stopScan(); edFecha(); lvFecha(); if (fechaConfirma) fechaConfirma(false); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
-const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config" };
+const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config" };
 
 let toastT;
 function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
@@ -262,7 +272,7 @@ function inicio() {
   const d = new Date(), dia = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
   const em = trilhas().map(t => { const it = t.itens.map(byId).filter(Boolean); return { t, it, lid: it.filter(b => stOf(b) === "Lido").length }; }).filter(x => x.lid > 0 && x.lid < x.it.length).sort((a, b) => b.lid / b.it.length - a.lid / a.it.length)[0];
   const cont = lendo.length ? `<div class="${lendo.length > 1 ? "hscroll" : ""}">${lendo.map(b => `<div class="dark" style="padding:22px;display:flex;flex-direction:column;gap:18px;height:100%;box-sizing:border-box;${lendo.length > 1 ? "flex:none;width:min(420px,85vw)" : ""}">
-    <div class="between"><span class="kicker" style="color:var(--lime)">Continue lendo</span>${projsOf(b)[0] ? `<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:12px;background:${esc(corDe(b))};color:#fff">${esc((proj(projsOf(b)[0]) || {}).nome || "")}</span>` : ""}</div>
+    <div class="between"><span class="kicker" style="color:var(--lime)">Continue lendo</span>${proj(projsOf(b)[0]) ? `<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:12px;background:${esc(corDe(b))};color:#fff">${esc(proj(projsOf(b)[0]).nome)}</span>` : ""}</div>
     <button data-a="livro" data-id="${esc(b.id)}" style="all:unset;cursor:pointer;display:flex;gap:18px;align-items:center">${cover(b, 84, 120)}<span style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="disp" style="font-size:${lendo.length > 1 ? "clamp(24px,2.2vw,32px)" : "clamp(30px,3.2vw,42px)"};font-weight:700;overflow-wrap:anywhere">${esc(b.ti)}</span><span style="font-size:15px;opacity:.75">${esc(b.au)}${(S.est[b.id] || {}).ini ? " · desde " + esc(fmtD(S.est[b.id].ini)) : ""}</span>${(() => { const pr = progOf(b); return pr ? `<span class="bar" style="height:8px;margin-top:6px;background:rgb(255 255 255/.15)"><i style="width:${pr.pct || 0}%;background:var(--lime)"></i></span><span style="font-size:13px;font-weight:700;color:var(--lime)">${esc(progTxt(pr))}</span>` : `<span style="font-size:13px;opacity:.6">Toque para registrar a página</span>`; })()}</span></button>
     <div class="grid2" style="margin-top:auto"><button class="btn" style="background:#F0EEE9;color:#1B1238" data-a="livro" data-id="${esc(b.id)}">Abrir livro</button><button class="btn" style="background:none;border:1.5px solid rgb(255 255 255/.35);color:inherit" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div></div>`).join("")}</div>`
     : `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nada em leitura</b><span class="muted">Abra um livro e marque “Lendo”.</span></div>`;
@@ -382,7 +392,7 @@ function livroView(id) {
   const edicao = e.edicao || (String(b.id).startsWith("X") ? b.ed : "") || "";
   const temTr = T.length || sobre.length || estudos.length;
   const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
-  return `<div class="hero" style="--c:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar" style="background:var(--card);color:var(--ink)">${svg(UI.back)}</button>${String(b.id).startsWith("X") ? `<button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Remover este livro" style="background:var(--card);color:var(--ink)">${svg(UI.trash)}</button>` : "<span></span>"}</div>
+  return `<div class="hero" style="--c:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar" style="background:var(--card);color:var(--ink)">${svg(UI.back)}</button><button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Apagar este livro" title="Apagar este livro" style="background:var(--card);color:var(--ink)">${svg(UI.trash)}</button></div>
     <div style="margin-top:6px;box-shadow:0 18px 30px rgb(60 30 150/.3);border-radius:6px 12px 12px 6px">${cover(b, 138, 200)}</div>
     <div class="row" style="margin-top:18px;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ink" data-a="lvabre" data-id="${esc(b.id)}">${svg(UI.edit, "i")} Editar livro</button><button class="btn ghost" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button></div>
     <span class="small" style="margin-top:8px;color:var(--acc2);text-align:center">${capaDe(b) ? `<button class="link" style="padding:0;min-height:44px;color:inherit" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : "Capa gerada. Mude a cor ou envie uma imagem em “Editar livro”."}</span></div>
@@ -432,7 +442,7 @@ function trilhaEditor() {
   <label class="search" style="margin-top:12px">${svg(UI.add)}<span class="sr">Adicionar livro à trilha</span><input id="tr-q" type="search" value="${esc(TR.q || "")}" placeholder="Adicionar livro: busque título ou autor" autocomplete="off"></label>
   <div id="tr-res">${res.length ? `<div class="card list" style="margin-top:8px">${res.map(b => `<button class="bk" data-a="tradd" data-id="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span><span class="pill">+ Adicionar</span></button>`).join("")}</div>` : ""}</div></div>
   <div class="dark" style="margin-top:18px;padding:16px;display:flex;gap:14px;align-items:center"><span class="disp" style="font-size:34px;color:var(--lime)">${it.length}</span><span class="small" style="opacity:.8">livros na trilha. ${c.Lido} já lido${c.Lido === 1 ? "" : "s"} e ${c.Tenho + c.Lendo} na sua estante.</span></div>
-  ${TR.id && !TR.fixa ? `<button class="btn danger wide" style="margin-top:14px" data-a="apagatrilha">Apagar trilha</button>` : ""}</div>`;
+  ${TR.id ? `<button class="btn danger wide" style="margin-top:14px" data-a="apagatrilha">Apagar trilha</button>` : ""}</div>`;
 }
 
 /* ---------- buscar ---------- */
@@ -446,7 +456,7 @@ function buscaRes() {
   const tr = T === "tudo" || T === "trilhas" ? trilhas().filter(t => norm(`${t.nome} ${t.para}`).includes(q)) : [];
   const L = T === "tudo" || T === "livros" ? all().filter(b => norm(`${b.ti} ${b.au} ${b.ed || ""} ${b.tr || ""}`).includes(q)) : [];
   if (!tr.length && !L.length) return `<div class="card empty" style="margin-top:16px"><b class="disp">Nada encontrado</b><span class="muted">Tente outro termo ou adicione o livro pelo ISBN.</span><button class="btn" data-a="go" data-r="adicionar">Adicionar livro</button></div>`;
-  return (tr.length ? `<div class="sec"><p class="kicker muted">Trilhas</p><div style="display:flex;flex-direction:column;gap:10px">${tr.map(t => `<button data-a="trilha" data-id="${esc(t.id)}" style="all:unset;cursor:pointer;border-radius:24px;background:var(--acc);color:#fff;padding:18px;display:flex;align-items:center;gap:14px"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700">${esc(t.nome)}</span><span class="small" style="opacity:.85">${esc(t.para || "")} · ${t.itens.length} livros</span></span><span style="width:44px;height:44px;border-radius:22px;background:var(--lime);color:#1B1238;display:flex;align-items:center;justify-content:center;flex:none">${svg(UI.next, "i")}</span></button>`).join("")}</div></div>` : "")
+  return (tr.length ? `<div class="sec"><p class="kicker muted">Trilhas</p><div style="display:flex;flex-direction:column;gap:10px">${tr.map(t => `<button data-a="trilha" data-id="${esc(t.id)}" style="all:unset;cursor:pointer;border-radius:24px;background:var(--acc);color:#fff;padding:18px;display:flex;align-items:center;gap:14px"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700">${esc(t.nome)}</span><span class="small" style="opacity:.85">${esc(t.para || "")} · ${plural(t.itens.filter(byId).length, "livro", "livros")}</span></span><span style="width:44px;height:44px;border-radius:22px;background:var(--lime);color:#1B1238;display:flex;align-items:center;justify-content:center;flex:none">${svg(UI.next, "i")}</span></button>`).join("")}</div></div>` : "")
     + (L.length ? `<div class="sec"><p class="kicker muted">Livros · ${L.length}</p><div class="card list">${L.slice(0, 60).map(bookRow).join("")}</div></div>` : "");
 }
 
@@ -757,7 +767,7 @@ function projetoForm(pid) {
   <div class="field">Ícone<div class="icons">${Object.keys(PICON).map(k => `<button data-a="pjicone" data-v="${k}" aria-label="Ícone ${k}" aria-pressed="${D.icone === k}">${psvg(k)}</button>`).join("")}</div></div>
   <div class="field">Organizar os livros por<div class="seg">${[["cat", "Categorias"], ["autor", "Autoria"], ["nenhum", "Sem divisão"]].map(([k, n]) => `<button data-a="pjorg" data-v="${k}" aria-pressed="${D.org === k}">${n}</button>`).join("")}</div></div>
   <button class="btn wide" style="min-height:56px;font-size:17px" data-a="saveprojeto">${pid ? "Salvar projeto" : "Criar projeto"}</button>
-  ${pid && !p0.fixo ? `<button class="btn danger wide" data-a="apagaprojeto" data-id="${esc(pid)}">Apagar projeto</button><p class="small muted" style="margin:0;text-align:center">Os livros continuam salvos e passam a ficar sem projeto.</p>` : ""}</div></div>`;
+  ${pid ? `<button class="btn danger wide" data-a="apagaprojeto" data-id="${esc(pid)}">Apagar projeto</button><p class="small muted" style="margin:0;text-align:center">Os livros e as trilhas continuam salvos. Se você restaurar o projeto, tudo volta para ele.</p>` : ""}</div></div>`;
 }
 const keepPj = () => { if (!V.draftPj) projetoForm(V.route[0] === "projeto-editar" ? V.route[1] : ""); const D = V.draftPj; if (!D) return; const n = $("#pj-nome"), s = $("#pj-sub"); if (n) D.nome = n.value; if (s) D.sub = s.value; };
 
@@ -768,9 +778,38 @@ function configView() {
   <div class="sec"><p class="kicker muted">Conta</p><div class="card" style="padding:2px 16px">${row("go\" data-r=\"perfil-editar", UI.edit, "Editar perfil", "Foto, capa, nome e meta do ano")}${row("info-senha", UI.lock, "Senha do app", "Fica na Vercel (variável APP_PASSWORD). Este aparelho guarda só uma sessão de 30 dias, não a senha.")}</div></div>
   <div class="sec"><p class="kicker muted">Aparência</p><div class="seg">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([k, n]) => `<button data-a="tema" data-v="${k}" aria-pressed="${PREF.tema === k}">${n}</button>`).join("")}</div></div>
   <div class="sec"><p class="kicker muted">Livros</p><div class="card" style="padding:2px 16px">${row("capas", UI.img, "Capas automáticas", "Pelo ISBN da sua edição ou pelo título", `<span class="toggle" role="switch" aria-checked="${PREF.capas}"></span>`)}${row("go\" data-r=\"marcar-tenho", UI.check, "Marcar lidos como “Tenho”", (() => { const k = lidosSemTenho().length; return k ? plural(k, "livro lido ainda sem “Tenho”", "livros lidos ainda sem “Tenho”") : "Todos os lidos já estão marcados"; })())}</div></div>
-  <div class="sec"><p class="kicker muted">Seus dados</p><div class="card" style="padding:2px 16px">${row("export", UI.down, "Baixar backup", "Arquivo .json com tudo")}${row("import", UI.up, "Importar backup", "Aceita o .json deste app")}${row("csv", UI.copy, "Copiar tudo (CSV)", "Para colar numa planilha")}</div></div>
+  <div class="sec"><p class="kicker muted">Seus dados</p><div class="card" style="padding:2px 16px">${row("go\" data-r=\"apagados", UI.trash, "Apagados", (n => n ? plural(n, "item para restaurar", "itens para restaurar") : "Nada apagado")(APAGADOS.reduce((n, g) => n + g.lista().length, 0)))}${row("export", UI.down, "Baixar backup", "Arquivo .json com tudo")}${row("import", UI.up, "Importar backup", "Aceita o .json deste app")}${row("csv", UI.copy, "Copiar tudo (CSV)", "Para colar numa planilha")}</div></div>
   <div class="sec"><p class="kicker muted">Aparelho</p><div class="card" style="padding:2px 16px"><button class="setrow" data-a="logout" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.out)}</span><span class="t"><b>Sair deste aparelho</b><span>Apaga a sessão, o cache e as mudanças não enviadas daqui</span></span></button><button class="setrow" data-a="sairtodos" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.lock)}</span><span class="t"><b>Sair de todos os aparelhos</b><span>Encerra a sessão no celular e no computador. Vai pedir a senha de novo.</span></span></button></div></div>
   <p class="small muted" style="text-align:center;margin-top:20px">Pinakes · versão 2.0</p><input type="file" id="imp" accept=".json,application/json" hidden></div>`;
+}
+
+/* ---------- apagados ---------- */
+const semMarca = (o, k) => { const x = { ...o }; delete x[k]; return x; };
+const APAGADOS = [
+  { k: "livro", nome: "Livros", lista: () => todos().filter(apagadoEm).map(b => ({ id: b.id, ti: b.ti, sub: b.au, em: apagadoEm(b) })), volta: id => put("est", id, semMarca(S.est[id], "apagado")) },
+  { k: "trilha", nome: "Trilhas", lista: () => todasTrilhas().filter(t => t.apagada).map(t => ({ id: t.id, ti: t.nome, sub: plural(t.itens.length, "livro", "livros"), em: t.apagada })), volta: id => put("trilhas", id, semMarca(S.trilhas[id], "apagada")) },
+  { k: "projeto", nome: "Projetos", lista: () => todosProjetos().filter(p => p.apagado).map(p => ({ id: p.id, ti: p.nome, sub: plural(livrosDe(p.id).length, "livro", "livros"), em: p.apagado })), volta: id => put("projetos", id, semMarca(S.projetos[id], "apagado")) }
+];
+function apagadosView() {
+  const G = APAGADOS.map(g => [g, g.lista().sort((a, b) => (+b.em || 0) - (+a.em || 0))]).filter(x => x[1].length);
+  const dia = em => em > 1e12 ? "apagado em " + new Date(em).toLocaleDateString("pt-BR") : "";
+  return `${top("Apagados", { back: 1, backLabel: "Configurações", size: 36, sub: G.length ? "Restaurar coloca o item de volta como estava." : "" })}<div class="narrow">
+  ${G.map(([g, L]) => `<div class="sec"><div class="sec-h"><h2>${g.nome}</h2><span class="muted small">${L.length}</span></div><div class="card" style="padding:2px 16px">${L.map(x => `<div class="setrow"><span class="t"><b style="overflow-wrap:anywhere">${esc(x.ti)}</b><span>${esc([x.sub, dia(x.em)].filter(Boolean).join(" · "))}</span></span><button class="btn ghost" style="min-height:44px;font-size:14px" data-a="restaura" data-k="${g.k}" data-id="${esc(x.id)}" aria-label="Restaurar ${esc(x.ti)}">Restaurar</button></div>`).join("")}</div></div>`).join("") || `<div class="card empty" style="margin-top:14px"><b class="disp">Nada apagado</b><span class="muted">O que você apagar aparece aqui, para restaurar se precisar.</span></div>`}</div>`;
+}
+/* Pergunta antes de apagar. Fica fora de #main, para uma gravação em segundo plano não fechar a pergunta. */
+let fechaConfirma = null;
+function confirma(titulo, texto, ok = "Apagar") {
+  if (fechaConfirma) fechaConfirma(false);
+  return new Promise(resp => {
+    const antes = document.activeElement, w = document.createElement("div");
+    w.innerHTML = `<div class="sheet-ov" style="z-index:70"><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-x"><h2 class="disp" id="cf-t" style="font-size:26px">${esc(titulo)}</h2><p id="cf-x" style="margin:0 0 8px;overflow-wrap:anywhere">${esc(texto)}</p><button class="btn wide" data-cf="1" style="background:#B0184F">${esc(ok)}</button><button class="btn ghost wide" data-cf="0">Cancelar</button></div></div>`;
+    document.body.appendChild(w);
+    const tecla = e => { if (e.key === "Escape") { e.stopPropagation(); fechaConfirma(false); } if (e.key === "Tab") { const B = [...w.querySelectorAll("button")], i = B.indexOf(document.activeElement); e.preventDefault(); B[(i + (e.shiftKey ? B.length - 1 : 1)) % B.length].focus(); } };
+    fechaConfirma = v => { fechaConfirma = null; document.removeEventListener("keydown", tecla, true); w.remove(); if (!v && antes && antes.isConnected) antes.focus(); resp(v); };
+    document.addEventListener("keydown", tecla, true);
+    w.addEventListener("click", e => { const b = e.target.closest("[data-cf]"); if (b) fechaConfirma(b.dataset.cf === "1"); else if (e.target.classList.contains("sheet-ov")) fechaConfirma(false); });
+    w.querySelector('[data-cf="0"]').focus();
+  });
 }
 
 function estanteView() {
@@ -943,7 +982,7 @@ function render() {
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const html = r === "projeto" ? projetoView(a) : r === "lista" ? listaView(a, b, c || "") : r === "livro" ? livroView(a) : r === "trilha" ? trilhaView(a) : r === "trilha-editar" ? trilhaEditor()
     : r === "buscar" ? buscarView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
-    : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "fisica" ? fisicaView() : r === "colocar" ? colocarView() : r === "marcar-tenho" ? marcarTenhoView() : inicio();
+    : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "fisica" ? fisicaView() : r === "colocar" ? colocarView() : r === "marcar-tenho" ? marcarTenhoView() : r === "apagados" ? apagadosView() : inicio();
   if (r === "fisica") buscaCapasEstante();
   const draftNote = $("#n-txt") ? [$("#n-txt").value, $("#n-ref").value] : null;
   m.innerHTML = html;
@@ -1008,7 +1047,8 @@ document.addEventListener("click", async e => {
     case "dobra": V.sec = V.sec || {}; V.sec[d.v] = !V.sec[d.v]; return render();
     case "savenote": { const txt = $("#n-txt").value.trim(); if (!txt) return toast("Escreva o texto primeiro"); const id = newId("n"), ref = $("#n-ref").value.trim(); $("#n-txt").value = ""; $("#n-ref").value = ""; put("notas", id, { id, livro: d.id, tipo: V.ntype, texto: txt.slice(0, 4000), ref: ref.slice(0, 120), criado: today(), ts: Date.now() }); return toast("Anotação salva"); }
     case "delnote": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("notas", d.id, null); return toast("Anotação apagada");
-    case "delbook": if (!t.dataset.sure) { t.dataset.sure = "1"; toast("Toque de novo na lixeira para remover"); return; } put("extras", d.id, null); back(); return toast("Livro removido");
+    case "delbook": { const b0 = byId(d.id); if (!b0 || !await confirma("Apagar este livro?", `“${b0.ti}” sai dos projetos, das trilhas e da estante. Você pode restaurar em Configurações, Apagados.`)) return;
+      setEst(d.id, { apagado: Date.now() }); toast("Livro apagado"); return back(); }
     case "nt": V.nt = d.v; return render();
     case "btipo": V.buscaTipo = d.v; return render();
     case "ctab": V.comprasTab = d.v; return render();
@@ -1029,13 +1069,17 @@ document.addEventListener("click", async e => {
       put("extras", id, b); const p = { status: st, tem }; if (ADD.pags > 0 && ADD.pags < 20000) p.pags = Math.round(ADD.pags); if (st === "Lendo") p.ini = today(); if (st === "Lido") p.fim = today(); setEst(id, p); ADD = {}; toast("Adicionado"); return go("livro", id); }
     // trilhas
     case "trilha-nova": TR = { id: "", proj: d.p || (projetos()[0] || {}).id, nome: "", para: "", itens: [] }; return go("trilha-editar");
-    case "trilha-editar": { const t0 = trilha(d.id); TR = { ...t0, itens: [...t0.itens], q: "" }; return go("trilha-editar"); }
+    case "trilha-editar": { const t0 = trilha(d.id); if (!t0) return;
+      // livros apagados não aparecem no editor, mas guardam o lugar na trilha para quando forem restaurados
+      TR = { ...t0, itens: t0.itens.filter(byId), ocultos: t0.itens.map((id, i) => [id, i]).filter(x => !byId(x[0])), q: "" }; return go("trilha-editar"); }
     case "trproj": keepTr(); TR.proj = d.id; return render();
     case "trmove": { keepTr(); const i = +d.i, j = i + +d.d; [TR.itens[i], TR.itens[j]] = [TR.itens[j], TR.itens[i]]; return render(); }
     case "trdel": keepTr(); TR.itens.splice(+d.i, 1); return render();
     case "tradd": keepTr(); TR.itens.push(d.id); TR.q = ""; return render();
-    case "salvatrilha": { keepTr(); if (!TR.nome.trim()) return toast("Dê um nome à trilha"); if (!TR.itens.length) return toast("Adicione pelo menos um livro"); const id = TR.id || newId("t"); put("trilhas", id, { id, proj: TR.proj, nome: TR.nome.trim().slice(0, 80), para: TR.para.trim().slice(0, 200), itens: TR.itens.slice(0, 200), ts: Date.now() }); toast("Trilha salva"); TR = null; history.replaceState(null, "", "#trilha/" + encodeURIComponent(id)); V.route = ["trilha", id]; return render(); }
-    case "apagatrilha": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("trilhas", TR.id, null); TR = null; toast("Trilha apagada"); return go("inicio");
+    case "salvatrilha": { keepTr(); if (!TR.nome.trim()) return toast("Dê um nome à trilha"); if (!TR.itens.length) return toast("Adicione pelo menos um livro"); const id = TR.id || newId("t"), itens = [...TR.itens]; (TR.ocultos || []).forEach(([x, i]) => itens.splice(Math.min(i, itens.length), 0, x));
+      put("trilhas", id, { id, proj: TR.proj, nome: TR.nome.trim().slice(0, 80), para: (TR.para || "").trim().slice(0, 200), itens: itens.slice(0, 200), ts: Date.now() }); toast("Trilha salva"); TR = null; history.replaceState(null, "", "#trilha/" + encodeURIComponent(id)); V.route = ["trilha", id]; return render(); }
+    case "apagatrilha": { const t0 = TR && trilha(TR.id); if (!t0 || !await confirma("Apagar esta trilha?", `“${t0.nome}” sai do app. Os livros dela continuam. Você pode restaurar em Configurações, Apagados.`)) return;
+      put("trilhas", t0.id, { id: t0.id, proj: t0.proj, nome: t0.nome, para: t0.para || "", itens: t0.itens, ts: t0.ts || Date.now(), apagada: Date.now() }); TR = null; toast("Trilha apagada"); return go("inicio"); }
     // perfil
     case "pickimg": { keepPf(); const k = d.k, f = $("#imgfile"); f.value = ""; f.onchange = () => { const file = f.files[0]; if (!file) return; if (!/^image\//.test(file.type) || file.size > 25e6) return toast("Escolha uma imagem de até 25 MB"); abrirCorte(URL.createObjectURL(file), k, true); }; return f.click(); }
     case "ajustaimg": { keepPf(); const k = d.k, src = (V.origPf || {})[k] || V.draftPf[k]; if (src) abrirCorte(src, k, false); return; }
@@ -1050,7 +1094,9 @@ document.addEventListener("click", async e => {
     case "saveprojeto": { keepPj(); const D = V.draftPj; if (!D.nome.trim()) return toast("Dê um nome ao projeto"); const pid = D._for || ("p" + Date.now().toString(36)); const old = S.projetos[pid] || {};
       put("projetos", pid, { ...old, id: pid, nome: D.nome.trim().slice(0, 40), sub: D.sub.trim().slice(0, 140), cor: CORES.includes(D.cor) ? D.cor : "#6D3DF2", icone: PICON[D.icone] ? D.icone : "livro", org: ["cat", "autor", "nenhum"].includes(D.org) ? D.org : "cat", ts: old.ts || Date.now(), ord: old.ord ?? (proj(pid) || {}).ord ?? 50 + projetos().length });
       V.draftPj = null; toast(D._for ? "Projeto salvo" : "Projeto criado"); if (D._for) return back(); history.replaceState(null, "", "#projeto/" + pid); V.route = ["projeto", pid]; return render(); }
-    case "apagaprojeto": if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Toque de novo para apagar"; return; } put("projetos", d.id, { ...(S.projetos[d.id] || {}), id: d.id, apagado: true }); toast("Projeto apagado"); return go("inicio");
+    case "apagaprojeto": { const p0 = proj(d.id); if (!p0 || !await confirma("Apagar este projeto?", `“${p0.nome}” sai do app. Os livros e as trilhas continuam salvos. Você pode restaurar em Configurações, Apagados.`)) return;
+      put("projetos", d.id, { ...(S.projetos[d.id] || {}), id: d.id, apagado: Date.now() }); V.draftPj = null; toast("Projeto apagado"); return go("inicio"); }
+    case "restaura": { const g = APAGADOS.find(x => x.k === d.k); if (!g) return; g.volta(d.id); return toast("Restaurado"); }
     // configurações
     case "pfimg": { const k = d.k === "foto" ? "foto" : "capa", f = $("#pffile"); if (!f) return; f.value = ""; f.onchange = () => { const file = f.files[0]; if (!file) return; if (!/^image\//.test(file.type) || file.size > 25e6) return toast("Escolha uma imagem de até 25 MB"); abrirCorte(URL.createObjectURL(file), k, true, url => { put("perfil", "me", Object.assign({}, perfil(), { [k]: url })); toast(k === "foto" ? "Foto trocada" : "Capa trocada"); }); }; return f.click(); }
     case "progabre": V.progAberto = true; return render();
