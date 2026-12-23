@@ -5,10 +5,11 @@
 import { redis, cabecalhos, bloqueado, contaErro, lerToken, novoToken, RENOVAR_S } from "./_auth.js";
 
 // est, notas e extras são as coleções da versão anterior (mesmas chaves no banco).
-const COLECOES = ["est", "notas", "extras", "projetos", "trilhas", "perfil"];
+const COLECOES = ["est", "notas", "extras", "projetos", "trilhas", "perfil", "cursos", "cnotas", "diplomas"];
 const chave = (c) => "ba:" + c;
 
-const MAX_VALOR = { perfil: 700_000 }; // perfil guarda foto e capa já reduzidas no aparelho
+// perfil guarda foto e capa já reduzidas no aparelho; diplomas guarda só a miniatura (a imagem grande fica em /api/diploma)
+const MAX_VALOR = { perfil: 700_000, cursos: 100_000, cnotas: 60_000, diplomas: 60_000 };
 const MAX_PADRAO = 20_000;
 const MAX_IMPORTAR = 4_000_000;
 
@@ -53,7 +54,7 @@ export default async function handler(req, res) {
           if (!itens || typeof itens !== "object" || Array.isArray(itens)) continue;
           const limpos = {};
           for (const [id, v] of Object.entries(itens)) {
-            if (/^[\w.-]{1,80}$/.test(id) && v && valorValido(c, v) && (c !== "perfil" || (imagemValida(v.foto) && imagemValida(v.capa)))) limpos[id] = v;
+            if (/^[\w.-]{1,80}$/.test(id) && v && valorValido(c, v) && (c !== "perfil" || (imagemValida(v.foto) && imagemValida(v.capa))) && (c !== "diplomas" || imagemValida(v.thumb))) limpos[id] = v;
           }
           if (Object.keys(limpos).length) await redis.hset(chave(c), limpos);
         }
@@ -68,6 +69,7 @@ export default async function handler(req, res) {
       if (coll === "perfil" && value && (!imagemValida(value.foto) || !imagemValida(value.capa))) {
         return res.status(400).json({ erro: "imagem inválida" });
       }
+      if (coll === "diplomas" && value && !imagemValida(value.thumb)) return res.status(400).json({ erro: "imagem inválida" });
       if (value === null) await redis.hdel(chave(coll), id);
       else await redis.hset(chave(coll), { [id]: value });
       return res.status(200).json({ ok: true });
