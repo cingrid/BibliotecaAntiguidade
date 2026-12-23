@@ -14,6 +14,8 @@ Feito para o celular primeiro, com layout próprio para o computador (menu later
 ├── api/_auth.js          ← sessão (token assinado), limite de tentativas, cliente do Redis
 ├── api/sessao.js         ← recebe a senha uma vez e devolve o token; "sair de todos os aparelhos"
 ├── api/dados.js          ← lê e grava os dados pessoais no Upstash Redis; exige o token
+├── api/diploma.js        ← imagem grande de cada diploma, uma por pedido; exige o token
+├── vendor/pdfjs/         ← pdf.js 4.10.38 (Mozilla, Apache 2.0): transforma a 1ª página do PDF do diploma em imagem, no aparelho
 ├── api/livros.js         ← busca de edições por ISBN ou texto; exige o token
 ├── api/_livros.js        ← as fontes de livros e a regra de juntar por ISBN
 ├── sw.js                 ← service worker: abre o app sem internet

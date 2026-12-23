@@ -409,3 +409,37 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
 }
 
 @media (min-width:960px){.ficha h1{font-size:44px}.dobras{margin-top:0}.ficha .cover{margin-right:8px}}
+
+/* ---------- cursos e mural de diplomas ---------- */
+.perigo,:root[data-theme=dark] .link.perigo{color:#B0184F}
+:root[data-theme=dark] .perigo,:root[data-theme=dark] .link.perigo{color:#FF9FBF}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.ccard{padding:16px;display:flex;flex-direction:column;gap:12px;text-align:left;color:var(--ink);width:100%}
+.cproj{font-size:12px;font-weight:700;padding:5px 10px;border-radius:12px;background:var(--c);color:#fff}
+.muralbt{width:100%;border:0;display:flex;align-items:center;gap:16px;padding:18px;text-align:left}
+.caula .cbx{width:28px;height:28px;border-radius:9px;border:2px solid var(--mut);display:flex;align-items:center;justify-content:center;flex:none;color:transparent}
+.caula[aria-checked=true] .cbx{background:var(--acc);border-color:var(--acc);color:#fff}
+.caula .cbx svg{width:16px;height:16px}
+.clivros{display:flex;gap:12px;flex-wrap:wrap}
+.clivros button{border:0;background:none;padding:0;color:var(--ink);display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left}
+.clivros .cmais{width:104px;height:150px;border:2px dashed #8F80C4;border-radius:9px;color:var(--acc2);font-size:14px;font-weight:700;align-items:center;justify-content:center;text-align:center}
+.fstep{flex-wrap:wrap;justify-content:flex-end}
+.fstep .input{flex:1 1 calc(100% - 40px);width:auto}
+.page-top .btn{flex:none}
+@media (min-width:640px){.fstep{flex-wrap:nowrap}.fstep .input{flex:1}}
+body.nomural{background:var(--soft)}
+.mural{columns:2;column-gap:18px;margin-top:22px}
+.quadro{display:block;width:100%;border:9px solid var(--c);border-radius:4px;background:#fff;color:#1B1238;padding:0;text-align:left;box-shadow:0 10px 18px -8px rgb(27 18 56/.45)}
+.mural .quadro{break-inside:avoid;margin-bottom:22px}
+.quadro img{display:block;width:100%;height:auto}
+.quadro.grande{border-width:14px}
+.papel{display:flex;flex-direction:column;gap:6px;padding:16px 12px;min-height:180px;overflow-wrap:anywhere}
+.papel .disp{font-size:18px;hyphens:auto;font-weight:700;line-height:1.1}
+.papel .pe{margin-top:auto;padding-top:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;font-size:13px;line-height:1.4}
+.papel .pe svg{flex:none;width:34px;height:40px}
+.papel.grande{padding:26px 22px;min-height:240px}
+.papel.grande .disp{font-size:32px}
+.papel.vazio{align-items:center;justify-content:center;text-align:center;color:#5E5873;font-weight:600;min-height:200px;padding:20px}
+.umdiploma{margin-top:22px;max-width:860px}
+@media (max-width:359px){.mural{columns:1}}
+@media (min-width:960px){.mural{columns:3 240px;column-gap:28px;margin-top:30px}.mural .quadro{border-width:12px;margin-bottom:32px}.papel{padding:22px 18px;min-height:230px}.papel .disp{font-size:26px}}

@@ -17,6 +17,7 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { ret
 
 /* ---------- ícones ---------- */
 const UI = {
+  curso: "M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   check: "M5 12l5 5 9-10", grafico: "M4 20h16M7 16v-4M12 16V7M17 16v-7",
   inicio: "M4 20V10l8-6 8 6v10h-5v-6H9v6z", buscar: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", add: "M12 5v14M5 12h14",
@@ -43,7 +44,7 @@ const logo = (size, bg = "#6D3DF2", ink = "#FFFFFF", lips = "#C9F05C") => `<svg 
 /* ---------- estado ---------- */
 const API = "/api/dados";
 let CAT = [], TRILHAS0 = [], PROJ0 = [], TOKEN = "", syncMsg = "";
-const S = { est: {}, notas: {}, extras: {}, projetos: {}, trilhas: {}, perfil: {} };
+const S = { est: {}, notas: {}, extras: {}, projetos: {}, trilhas: {}, perfil: {}, cursos: {}, cnotas: {}, diplomas: {} };
 const V = { auth: false, route: ["inicio"], q: {}, st: "", sort: "ord", tipo: {}, ptab: {}, nt: "", ntype: "citacao", err: "", showpw: false, comprasTab: "quero", buscaTipo: "tudo" };
 const PREF = { tema: ls.get("pk-tema") || "auto", capas: ls.get("pk-capas") !== "0" };
 let ADD = {}, COL = { itens: [] }, TR = null, scan = null, zxingP = null;
@@ -168,7 +169,7 @@ function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/");
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
 addEventListener("hashchange", () => { stopScan(); edFecha(); lvFecha(); if (fechaConfirma) fechaConfirma(false); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
-const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config" };
+const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config", cursos: "cursos", curso: "cursos", "curso-editar": "cursos", "curso-livros": "cursos", cnota: "cursos", mural: "cursos", diploma: "cursos", "diploma-editar": "cursos" };
 
 let toastT;
 function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
@@ -259,7 +260,7 @@ async function login(p) {
 }
 /* sessão venceu ou foi encerrada: as mudanças não enviadas continuam guardadas para depois do novo login */
 function sessaoTerminou() { TOKEN = ""; ls.del("pk-sess"); V.auth = false; V.err = pendentes() ? "Sua sessão terminou. Entre de novo para enviar as mudanças guardadas." : "Sua sessão terminou. Entre de novo."; render(); }
-function logout(msg) { TOKEN = ""; ["pk-sess", "pk-pass", "ba-pass", "pk-cache", "pk-fila"].forEach(ls.del); FILA = {}; Object.keys(S).forEach(k => S[k] = {}); V.auth = false; V.err = msg || ""; render(); }
+function logout(msg) { TOKEN = ""; ["pk-sess", "pk-pass", "ba-pass", "pk-cache", "pk-fila"].forEach(ls.del); FILA = {}; Object.keys(S).forEach(k => S[k] = {}); DIMG.clear(); FORM = null; V.auth = false; V.err = msg || ""; render(); }
 
 /* ---------- início ---------- */
 function projCard(p) {
@@ -289,6 +290,7 @@ function inicio() {
     <section class="s8">${cont}</section>
     <section class="s4">${resumo}</section>
     <section class="s12"><div class="sec-h"><h2>Seus projetos</h2><button class="link" data-a="go" data-r="projeto-novo">+ Novo projeto</button></div><div class="grid-proj">${P.map(projCard).join("")}</div></section>
+    ${inicioCursos()}
     <section class="s12"><div class="sec-h"><h2>Próximo na trilha</h2></div>${prox}</section>
   </div>`;
 }
@@ -783,12 +785,226 @@ function configView() {
   <p class="small muted" style="text-align:center;margin-top:20px">Pinakes · versão 2.0</p><input type="file" id="imp" accept=".json,application/json" hidden></div>`;
 }
 
+/* ---------- cursos ----------
+   cursos: nome, quem oferece, link, projeto, estado (quero, fazendo, feito), aulas [{id, n, ok}] e livros [ids].
+   cnotas: anotações, cada uma ligada a um curso e a uma aula (aula vazia = curso inteiro).
+   diplomas: dados e miniatura; a imagem grande fica em /api/diploma. */
+const ESTADOS = [["quero", "Quero fazer"], ["fazendo", "Fazendo"], ["feito", "Concluído"]];
+const vivos = coll => Object.values(S[coll]).filter(x => x && x.id && !x.apagado);
+const cursos = () => vivos("cursos").sort((a, b) => (b.ts || 0) - (a.ts || 0));
+const curso = id => cursos().find(c => c.id === id);
+const notasDe = cid => vivos("cnotas").filter(n => n.curso === cid).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+const diplomas = () => vivos("diplomas").sort((a, b) => String(b.fim || "").localeCompare(String(a.fim || "")) || (b.ts || 0) - (a.ts || 0));
+const diploma = id => diplomas().find(x => x.id === id);
+const corProj = pid => (proj(pid) || {}).cor || "#6D3DF2";
+const aulasDe = c => Array.isArray(c.aulas) ? c.aulas : [];
+const nomeAula = (c, aid) => { const i = aulasDe(c).findIndex(a => a.id === aid); return i < 0 ? "Curso inteiro" : `Aula ${i + 1} · ${aulasDe(c)[i].n}`; };
+/* No mural entram os diplomas e também os cursos concluídos que ainda não têm diploma. */
+const mural = () => { const D = diplomas(), com = new Set(D.map(x => x.curso).filter(Boolean)); return D.map(x => ({ d: x, nome: x.nome, quem: x.quem, fim: x.fim, cor: corProj(x.proj) })).concat(cursos().filter(c => c.estado === "feito" && !com.has(c.id)).map(c => ({ c, nome: c.nome, quem: c.quem, fim: c.fim, cor: corProj(c.proj) }))).sort((a, b) => String(b.fim || "").localeCompare(String(a.fim || ""))); };
+/* Link digitado: completa com https:// e recusa o que não for endereço. "" = vazio, null = inválido. */
+const limpaLink = v => { const x = String(v || "").trim(); if (!x) return ""; const u = safeUrl(/^https?:\/\//i.test(x) ? x.replace(/^http:/i, "https:") : "https://" + x); return u && /^https:\/\/[^/]+\.[^/]+/.test(u) && u.length <= 500 ? u : null; };
+
+function cursoCard(c) {
+  const A = aulasDe(c), ok = A.filter(a => a.ok).length, px = A.findIndex(a => !a.ok), p = proj(c.proj);
+  return `<button class="card ccard" data-a="go" data-r="curso" data-id="${esc(c.id)}"><span class="between"><span class="cproj" style="--c:${esc(corProj(c.proj))}">${esc(p ? p.nome : "Sem projeto")}</span>${A.length ? `<span class="small muted">${ok} de ${plural(A.length, "aula", "aulas")}</span>` : ""}</span>
+  <b class="disp" style="font-size:24px;font-weight:700;line-height:1.1;overflow-wrap:anywhere">${esc(c.nome)}</b>${A.length ? `<span class="bar"><i style="width:${ok / A.length * 100}%;background:${esc(corProj(c.proj))}"></i></span>` : ""}
+  <span class="small muted" style="overflow-wrap:anywhere">${px >= 0 ? `Próxima: aula ${px + 1}, ${esc(A[px].n)}` : A.length ? "Todas as aulas feitas" : esc(c.quem || "Sem aulas cadastradas")}</span></button>`;
+}
+const muralBotao = () => { const n = mural().length; return `<button class="dark muralbt" data-a="go" data-r="mural"><svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true"><rect x="2" y="2" width="38" height="28" rx="3" fill="#F0EEE9" stroke="#9D7BFF" stroke-width="4"></rect><rect x="24" y="20" width="38" height="28" rx="3" fill="#F0EEE9" stroke="#E0527E" stroke-width="4"></rect><path d="M32 29h16M32 35h10" stroke="#1B1238" stroke-width="2.4" stroke-linecap="round"></path><circle cx="53" cy="39" r="4" fill="#C9F05C" stroke="#1B1238" stroke-width="1.6"></circle></svg><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b class="disp" style="font-size:22px;font-weight:700;line-height:1.1">Mural de diplomas</b><span class="small" style="opacity:.8">${n ? plural(n, "curso concluído", "cursos concluídos") : "Nenhum diploma ainda"}</span></span>${svg(UI.next, "i")}</button>`; };
+function cursosView() {
+  const C = cursos(), g = k => C.filter(c => (c.estado || "fazendo") === k);
+  const linha = c => `<button class="setrow" data-a="go" data-r="curso" data-id="${esc(c.id)}"><i style="width:12px;height:12px;border-radius:4px;flex:none;background:${esc(corProj(c.proj))}"></i><span class="t"><b style="overflow-wrap:anywhere">${esc(c.nome)}</b><span>${esc([c.quem, (proj(c.proj) || {}).nome].filter(Boolean).join(" · "))}</span></span>${svg(UI.next, "i")}</button>`;
+  const lista = (k, t) => g(k).length ? `<div class="sec"><div class="sec-h"><h2>${t}</h2></div><div class="card" style="padding:2px 16px">${g(k).map(linha).join("")}</div></div>` : "";
+  return `${top("Cursos", { back: 1, backLabel: "Início", right: `<button class="btn lime" style="min-height:44px;font-size:14px" data-a="go" data-r="curso-editar">+ Novo curso</button>` })}
+  <div style="margin-top:18px">${muralBotao()}</div>
+  ${C.length ? "" : `<div class="card empty" style="margin-top:14px"><b class="disp">Nenhum curso ainda</b><span class="muted">Cadastre um curso para guardar as aulas, as anotações e o diploma.</span><button class="btn" data-a="go" data-r="curso-editar">Cadastrar curso</button></div>`}
+  ${g("fazendo").length ? `<div class="sec"><div class="sec-h"><h2>Fazendo agora</h2></div><div class="cgrid">${g("fazendo").map(cursoCard).join("")}</div></div>` : ""}${lista("quero", "Quero fazer")}${lista("feito", "Concluídos")}`;
+}
+function inicioCursos() {
+  const F = cursos().filter(c => (c.estado || "fazendo") === "fazendo").slice(0, 3);
+  return `<section class="s12"><div class="sec-h"><h2>Cursos</h2><button class="link" data-a="go" data-r="cursos">Ver cursos</button></div><div class="cgrid">${F.map(cursoCard).join("")}${muralBotao()}</div></section>`;
+}
+function cursoView(id) {
+  const c = curso(id); if (!c) return notFound();
+  const A = aulasDe(c), ok = A.filter(a => a.ok).length, N = notasDe(id), p = proj(c.proj), tudo = (V.caulas || {})[id];
+  const i0 = A.length > 8 && !tudo ? Math.max(0, Math.min(A.length - 6, (x => x < 0 ? A.length : x)(A.findIndex(a => !a.ok)) - 3)) : 0, vis = A.length > 8 && !tudo ? A.slice(i0, i0 + 6) : A;
+  const chaves = [...A.filter(a => N.some(n => n.aula === a.id)).map(a => a.id), ...(N.some(n => !A.some(a => a.id === n.aula)) ? [""] : [])];
+  const f0 = (V.cnf || {})[id], f = f0 !== undefined && chaves.includes(f0) ? f0 : "*", aulaOk = n => A.some(a => a.id === n.aula) ? n.aula : "";
+  const NV = f === "*" ? N : N.filter(n => aulaOk(n) === f), L = (c.livros || []).map(byId).filter(Boolean), D = diplomas().find(x => x.curso === id);
+  const chip = (v, n) => `<button class="chip" data-a="cnfiltro" data-id="${esc(id)}" data-v="${esc(v)}" aria-pressed="${f === v}">${n}</button>`;
+  return `<div class="hero" style="--c:${esc(corProj(c.proj))}"><div class="between"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="iconbtn" data-a="go" data-r="curso-editar" data-id="${esc(id)}" aria-label="Editar curso">${svg(UI.edit)}</button></div>
+    <h1 class="disp" style="font-size:40px;margin-top:18px;overflow-wrap:anywhere">${esc(c.nome)}</h1><p style="margin:8px 0 0;font-size:15px">${esc([c.quem, p && p.nome, (ESTADOS.find(e => e[0] === c.estado) || ESTADOS[1])[1]].filter(Boolean).join(" · "))}</p>
+    ${safeUrl(c.link) ? `<a class="btn" href="${esc(safeUrl(c.link))}" target="_blank" rel="noopener noreferrer" style="margin-top:16px;min-height:44px;font-size:14px;background:#F0EEE9;color:#1B1238">Abrir site do curso</a>` : ""}</div>
+  ${syncMsg ? offline() : ""}<div class="wide2"><div><div class="sec"><div class="sec-h"><h2>Aulas</h2>${A.length ? `<b style="color:var(--acc2)">${ok} de ${A.length}</b>` : ""}</div>
+  ${A.length ? `<div class="card" style="padding:2px 16px">${vis.map(a => `<button class="setrow caula" data-a="caula" data-id="${esc(id)}" data-v="${esc(a.id)}" role="checkbox" aria-checked="${!!a.ok}"><span class="cbx">${svg(UI.check, "i")}</span><span class="t"><b style="overflow-wrap:anywhere">${A.indexOf(a) + 1}. ${esc(a.n)}</b></span></button>`).join("")}${A.length > 8 ? `<button class="link" data-a="caulas" data-id="${esc(id)}">${tudo ? "Mostrar menos" : `Ver todas as ${A.length} aulas`}</button>` : ""}</div>`
+    : `<div class="card empty"><span class="muted">Nenhuma aula cadastrada.</span><button class="btn ghost" data-a="go" data-r="curso-editar" data-id="${esc(id)}">Adicionar aulas</button></div>`}</div>
+  <div class="sec"><div class="sec-h"><h2>Livros do curso</h2></div><div class="clivros">${L.map(b => `<button data-a="livro" data-id="${esc(b.id)}" aria-label="${esc(b.ti)}">${cover(b, 104, 150)}${stOf(b) ? pill(stOf(b)) : ""}</button>`).join("")}<button class="cmais" data-a="go" data-r="curso-livros" data-id="${esc(id)}">${L.length ? "Editar livros" : "+ Ligar livro"}</button></div></div></div>
+  <div><div class="sec"><div class="sec-h" style="align-items:center"><h2>Anotações</h2><button class="btn ink" style="min-height:44px;font-size:14px" data-a="go" data-r="cnota" data-id="${esc(id)}" data-x="nova" data-y="${esc(f === "*" ? "" : f)}">+ Nova</button></div>
+  ${chaves.length > 1 ? `<div class="chips" style="margin-bottom:12px">${chip("*", "Todas")}${chaves.map(k => chip(k, k ? "Aula " + (A.findIndex(a => a.id === k) + 1) : "Curso inteiro")).join("")}</div>` : ""}
+  <div style="display:flex;flex-direction:column;gap:12px">${NV.map(n => `<div class="note"><span class="small" style="font-weight:700;color:var(--acc2);overflow-wrap:anywhere">${esc(nomeAula(c, n.aula))}</span><p style="overflow-wrap:anywhere">${esc(n.texto)}</p><div class="between"><span class="small muted">${esc(fmtD(n.criado))}</span><span class="row" style="gap:18px"><button class="link" data-a="go" data-r="cnota" data-id="${esc(id)}" data-x="${esc(n.id)}">Editar</button><button class="link perigo" data-a="cnapaga" data-id="${esc(n.id)}">Apagar</button></span></div></div>`).join("") || `<div class="card empty"><span class="muted">Nenhuma anotação ainda.</span></div>`}</div></div>
+  <div class="sec">${D ? `<button class="btn lime wide" data-a="go" data-r="diploma" data-id="${esc(D.id)}">Ver diploma</button>` : `<button class="btn lime wide" data-a="go" data-r="diploma-editar" data-id="novo" data-x="${esc(id)}">${c.estado === "feito" ? "Enviar diploma" : "Concluir e enviar diploma"}</button>`}</div></div></div>`;
+}
+
+/* Formulários de curso, anotação e diploma: o que está sendo digitado fica em FORM,
+   e assim uma gravação em segundo plano redesenha a tela sem apagar nada. */
+let FORM = null;
+const form = (chave, cria) => (FORM && FORM.chave === chave ? FORM : (FORM = { ...cria(), chave })).d;
+const campo = (rot, k, v, ex = "") => `<label class="field">${rot}<input type="text" id="f-${k}" data-f="${k}" value="${esc(v || "")}" ${ex}></label>`;
+const campoProj = d => `<div class="field">Projeto<div class="chips" style="flex-wrap:wrap">${projetos().map(p => `<button class="chip pj" style="--c:${esc(p.cor)}" data-a="fset" data-k="proj" data-v="${esc(p.id)}" aria-pressed="${d.proj === p.id}">${esc(p.nome)}</button>`).join("")}<button class="chip" data-a="fset" data-k="proj" data-v="" aria-pressed="${!proj(d.proj)}">Nenhum</button></div></div>`;
+function cursoForm(id) {
+  const c0 = id ? curso(id) : null; if (id && !c0) return notFound();
+  const d = form("curso/" + (id || ""), () => ({ d: c0 ? { ...c0, estado: c0.estado || "fazendo", aulas: aulasDe(c0).map(a => ({ ...a })) } : { nome: "", quem: "", link: "", proj: "", estado: "fazendo", aulas: [], livros: [] } }));
+  return `${formBar(id ? "Editar curso" : "Novo curso", "savecurso")}<div class="narrow" style="display:flex;flex-direction:column;gap:16px;padding-top:10px">
+  ${campo("Nome do curso", "nome", d.nome, 'maxlength="140"')}${campo("Quem oferece", "quem", d.quem, 'maxlength="100" placeholder="Ex.: Coursera"')}${campo("Link do curso (opcional)", "link", d.link, 'maxlength="500" inputmode="url" autocapitalize="off" placeholder="https://"')}
+  <div class="field">Situação<div class="seg">${ESTADOS.map(([k, n]) => `<button data-a="fset" data-k="estado" data-v="${k}" aria-pressed="${d.estado === k}">${n}</button>`).join("")}</div></div>${campoProj(d)}
+  <div><div class="sec-h"><h2>Aulas</h2>${d.aulas.length ? `<span class="muted small">${d.aulas.length}</span>` : ""}</div>${d.aulas.length ? `<div class="card" style="padding:2px 12px;margin-bottom:12px">${d.aulas.map((a, i) => `<div class="step fstep"><span class="n">${i + 1}</span><input type="text" class="input" id="fa-${esc(a.id)}" data-fa="${i}" maxlength="140" value="${esc(a.n)}" aria-label="Nome da aula ${i + 1}" style="min-height:44px;padding:0 12px"><button class="mv" data-a="famove" data-i="${i}" data-d="-1" aria-label="Subir aula ${i + 1}"${i ? "" : " disabled"}>↑</button><button class="mv" data-a="famove" data-i="${i}" data-d="1" aria-label="Descer aula ${i + 1}"${i === d.aulas.length - 1 ? " disabled" : ""}>↓</button><button class="mv perigo" data-a="fadel" data-i="${i}" aria-label="Apagar aula ${i + 1}">✕</button></div>`).join("")}</div>` : ""}
+  <label class="field">Adicionar aulas (uma por linha)<textarea id="f-novas" data-f="novas" style="min-height:80px" placeholder="Pode colar a lista inteira aqui">${esc(d.novas || "")}</textarea></label><button class="btn ghost" style="margin-top:8px" data-a="faadd">Adicionar aulas</button></div>
+  <button class="btn wide" data-a="savecurso">${id ? "Salvar curso" : "Criar curso"}</button>${id ? `<button class="btn danger wide" data-a="capaga" data-id="${esc(id)}">Apagar curso</button>` : ""}</div>`;
+}
+const novasAulas = d => { String(d.novas || "").split("\n").map(x => x.trim().slice(0, 140)).filter(Boolean).forEach(n => { if (d.aulas.length < 300) d.aulas.push({ id: newId("a") + d.aulas.length, n, ok: false }); }); d.novas = ""; };
+function cnotaForm(cid, nid, aula) {
+  const c = curso(cid), n0 = nid === "nova" ? null : vivos("cnotas").find(n => n.id === nid); if (!c || (nid !== "nova" && !n0)) return notFound();
+  const A = aulasDe(c), d = form(`cnota/${cid}/${nid}/${aula || ""}`, () => ({ d: n0 ? { ...n0 } : { curso: cid, aula: aula || "", texto: "" } }));
+  return `${formBar(n0 ? "Editar anotação" : "Nova anotação", "savecnota")}<div class="narrow" style="display:flex;flex-direction:column;gap:16px;padding-top:10px"><p class="muted" style="margin:0;overflow-wrap:anywhere">${esc(c.nome)}</p>
+  <label class="field">Aula<select id="f-aula" data-f="aula">${A.map((a, i) => `<option value="${esc(a.id)}"${d.aula === a.id ? " selected" : ""}>${i + 1}. ${esc(a.n)}</option>`).join("")}<option value=""${A.some(a => a.id === d.aula) ? "" : " selected"}>Curso inteiro</option></select></label>
+  <label class="field">Anotação<textarea id="f-texto" data-f="texto" maxlength="20000" style="min-height:300px">${esc(d.texto)}</textarea></label>
+  <button class="btn wide" data-a="savecnota">Salvar anotação</button>${n0 ? `<button class="btn danger wide" data-a="cnapaga" data-id="${esc(nid)}" data-volta="1">Apagar anotação</button>` : ""}</div>`;
+}
+function cursoLivros(id) {
+  const c = curso(id); if (!c) return notFound();
+  const L = (c.livros || []).map(byId).filter(Boolean), q = norm(V.q.cl || "").trim(), res = q.length > 1 ? all().filter(b => !(c.livros || []).includes(b.id) && norm(`${b.ti} ${b.au}`).includes(q)).slice(0, 12) : [];
+  return `${top("Livros do curso", { back: 1, backLabel: c.nome, size: 34 })}<div class="narrow">
+  <label class="search" style="margin-top:14px">${svg(UI.buscar)}<span class="sr">Buscar livro para ligar</span><input id="clq" type="search" value="${esc(V.q.cl || "")}" placeholder="Busque título ou autor" autocomplete="off"></label>
+  ${q.length > 1 ? (res.length ? `<div class="card list" style="margin-top:8px">${res.map(b => `<button class="bk" data-a="clmais" data-id="${esc(id)}" data-v="${esc(b.id)}">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span><span class="pill">+ Ligar</span></button>`).join("")}</div>` : `<p class="muted">Nenhum livro encontrado no Pinakes.</p>`) : ""}
+  <div class="sec"><div class="sec-h"><h2>Ligados a este curso</h2><span class="muted small">${L.length}</span></div>${L.length ? `<div class="card list">${L.map(b => `<div class="bk">${cover(b, 34, 48)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span><button class="link perigo" data-a="cltira" data-id="${esc(id)}" data-v="${esc(b.id)}" aria-label="Tirar ${esc(b.ti)} do curso">Tirar</button></div>`).join("")}</div>` : `<p class="muted">Nenhum livro ligado.</p>`}</div></div>`;
+}
+
+/* ---------- mural de diplomas ---------- */
+const DIMG = new Map(), dimgBusca = new Set(); // imagens grandes já baixadas nesta visita
+const imgDe = d => safeImg(DIMG.get(d.id)) || safeImg(d.thumb);
+const papel = (x, grande) => `<span class="papel${grande ? " grande" : ""}"><span class="small" style="color:#5E5873">Curso concluído</span><b class="disp">${esc(x.nome)}</b><span class="pe"><span><b>${esc(perfil().nome)}</b><br>${esc([x.fim ? fmtD(x.fim) : "", x.quem].filter(Boolean).join(" · "))}</span><svg width="44" height="50" viewBox="0 0 58 66" aria-hidden="true"><path d="M18 38l-6 26 17-9 17 9-6-26z" fill="#4B23B8"></path><circle cx="29" cy="25" r="24" fill="#C9F05C"></circle><path d="M19 25l7 7 13-14" fill="none" stroke="#1B1238" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></span>`;
+function muralView() {
+  const M = mural();
+  return `${top("Mural de diplomas", { back: 1, backLabel: "Cursos", size: 38, right: M.length ? `<button class="btn ink" style="min-height:44px;font-size:14px" data-a="go" data-r="diploma-editar" data-id="novo">Enviar diploma</button>` : "" })}
+  ${M.length ? `<div class="mural">${M.map(x => { const u = x.d && imgDe(x.d); return `<button class="quadro" style="--c:${esc(x.cor)}" ${x.d ? `data-a="go" data-r="diploma" data-id="${esc(x.d.id)}"` : `data-a="go" data-r="curso" data-id="${esc(x.c.id)}"`} aria-label="Abrir ${esc(x.nome)}">${u ? `<img src="${esc(u)}" data-dimg="${esc(x.d.id)}" alt="">` : papel(x)}</button>`; }).join("")}</div>`
+    : `<div class="card empty" style="margin-top:18px"><b class="disp">Nenhum diploma ainda</b><span class="muted">Envie o PDF ou a imagem do diploma, ou conclua um curso.</span><button class="btn" data-a="go" data-r="diploma-editar" data-id="novo">Enviar diploma</button></div>`}`;
+}
+function diplomaView(id) {
+  const x = diploma(id); if (!x) return notFound(); const u = imgDe(x), c = curso(x.curso);
+  return `${top(x.nome, { back: 1, backLabel: "Mural de diplomas", size: 34, right: `<button class="iconbtn" data-a="go" data-r="diploma-editar" data-id="${esc(id)}" aria-label="Editar diploma">${svg(UI.edit)}</button>`, sub: [x.quem, x.fim ? fmtD(x.fim) : "", (proj(x.proj) || {}).nome].filter(Boolean).join(" · ") })}
+  <div class="umdiploma"><div class="quadro grande" style="--c:${esc(corProj(x.proj))}">${u ? `<img src="${esc(u)}" data-dimg="${esc(id)}" alt="Diploma de ${esc(x.nome)}">` : papel(x, 1)}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px">${safeUrl(x.link) ? `<a class="btn" href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener noreferrer">Verificar diploma</a>` : ""}${x.img ? `<button class="btn ghost" data-a="dbaixa" data-id="${esc(id)}">Baixar imagem</button>` : `<button class="btn" data-a="go" data-r="diploma-editar" data-id="${esc(id)}">Enviar arquivo</button>`}${c ? `<button class="btn ghost" data-a="go" data-r="curso" data-id="${esc(c.id)}">Abrir curso</button>` : ""}<button class="btn danger" data-a="dapaga" data-id="${esc(id)}">Apagar</button></div></div>`;
+}
+function diplomaForm(id, cid) {
+  const x0 = id === "novo" ? null : diploma(id); if (id !== "novo" && !x0) return notFound();
+  const c0 = !x0 && cid ? curso(cid) : null, usados = new Set(diplomas().filter(x => x.id !== id).map(x => x.curso));
+  const d = form(`diploma/${id}/${cid || ""}`, () => ({ d: x0 ? { ...x0 } : { curso: c0 ? c0.id : "", nome: c0 ? c0.nome : "", quem: c0 ? c0.quem : "", proj: c0 ? c0.proj : "", fim: (c0 && c0.fim) || today(), link: "", thumb: "", img: 0 } }));
+  const u = safeImg(d.nova) || (x0 ? imgDe(x0) : ""), C = cursos().filter(c => !usados.has(c.id));
+  return `${formBar(x0 ? "Editar diploma" : "Enviar diploma", "savediploma")}<div class="narrow" style="display:flex;flex-direction:column;gap:16px;padding-top:10px">
+  <div class="quadro grande" style="--c:${esc(corProj(d.proj))}">${u ? `<img src="${esc(u)}"${d.nova || !x0 ? "" : ` data-dimg="${esc(id)}"`} alt="Prévia do diploma">` : `<span class="papel vazio">${V.dlendo ? "Abrindo o arquivo…" : "O diploma aparece aqui depois que você escolher o arquivo"}</span>`}</div>
+  <div><button class="btn lime wide" data-a="darquivo"${V.dlendo ? " disabled" : ""}>${u ? "Trocar arquivo" : "Escolher arquivo"}</button><p class="small muted" style="text-align:center;margin:8px 0 0">PDF, JPG ou PNG. Do PDF, entra a primeira página.</p><input type="file" id="d-file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf" hidden></div>
+  ${C.length ? `<label class="field">Curso cadastrado<select id="f-curso" data-f="curso"><option value="">Nenhum (só o diploma)</option>${C.map(c => `<option value="${esc(c.id)}"${d.curso === c.id ? " selected" : ""}>${esc(c.nome)}</option>`).join("")}</select></label>` : ""}
+  ${campo("Nome do curso", "nome", d.nome, 'maxlength="140"')}${campo("Quem emitiu", "quem", d.quem, 'maxlength="100" placeholder="Ex.: Coursera"')}
+  <label class="field">Data de conclusão<input type="date" id="f-fim" data-f="fim" value="${esc(d.fim || "")}"></label>${campo("Link de verificação (opcional)", "link", d.link, 'maxlength="500" inputmode="url" autocapitalize="off" placeholder="https://"')}${campoProj(d)}
+  <button class="btn wide" data-a="savediploma"${V.dsalvando ? " disabled" : ""}>${V.dsalvando ? "Enviando…" : "Salvar diploma"}</button>${x0 ? `<button class="btn danger wide" data-a="dapaga" data-id="${esc(id)}">Apagar diploma</button>` : ""}</div>`;
+}
+/* Baixa as imagens grandes do que está na tela, uma por vez, e troca a miniatura. */
+async function buscaDiplomas() {
+  for (const el of document.querySelectorAll("img[data-dimg]")) {
+    const id = el.dataset.dimg, x = S.diplomas[id]; if (!x || !x.img || DIMG.has(id) || dimgBusca.has(id)) continue;
+    dimgBusca.add(id);
+    try { const { img } = await api("GET", null, DIPL + "?id=" + encodeURIComponent(id)); if (safeImg(img)) { DIMG.set(id, img); document.querySelectorAll("img[data-dimg]").forEach(i => { if (i.dataset.dimg === id) i.src = img; }); } } catch (e) {} finally { dimgBusca.delete(id); }
+  }
+}
+const DIPL = "/api/diploma";
+/* Desenha a origem (imagem ou página de PDF) em JPEG, diminuindo até caber no limite de caracteres. */
+function emJpeg(src, w0, h0, larg, max) {
+  let w = Math.min(larg, w0), q = .88, u = "";
+  for (let i = 0; i < 20; i++) {
+    const cv = document.createElement("canvas"); cv.width = Math.round(w); cv.height = Math.max(1, Math.round(w * h0 / w0));
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.imageSmoothingQuality = "high"; cx.drawImage(src, 0, 0, cv.width, cv.height);
+    u = cv.toDataURL("image/jpeg", q); if (u.length <= max) return u;
+    if (q > .6) q -= .08; else w *= .82;
+  }
+  throw new Error("grande");
+}
+async function leDiploma(file) {
+  let src, w, h, limpa = () => {};
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+    const pdfjs = await import("/vendor/pdfjs/pdf.min.mjs"); pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+    const tarefa = pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }); limpa = () => tarefa.destroy();
+    const pg = await (await tarefa.promise).getPage(1), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1600 / Math.max(v1.width, v1.height) });
+    src = document.createElement("canvas"); src.width = w = Math.round(vp.width); src.height = h = Math.round(vp.height);
+    await pg.render({ canvasContext: src.getContext("2d"), viewport: vp, background: "#fff" }).promise;
+  } else {
+    const url = URL.createObjectURL(file); limpa = () => URL.revokeObjectURL(url);
+    src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); w = src.naturalWidth; h = src.naturalHeight;
+  }
+  try { return { nova: emJpeg(src, w, h, h > w ? 1130 : 1600, 850000), thumb: emJpeg(src, w, h, 440, 30000) }; } finally { limpa(); }
+}
+async function escolheDiploma(file) {
+  if (!file || !FORM) return; const chave = FORM.chave;
+  if (file.size > 25e6) return toast("Escolha um arquivo de até 25 MB");
+  V.dlendo = true; render();
+  try { const r = await leDiploma(file); if (FORM && FORM.chave === chave) Object.assign(FORM.d, r); }
+  catch (e) { toast(e && e.name === "PasswordException" ? "Este PDF tem senha. Envie uma imagem dele." : "Não consegui abrir esse arquivo. Envie PDF, JPG ou PNG."); }
+  finally { V.dlendo = false; render(); }
+}
+async function salvaDiploma() {
+  const [, id0, cid] = V.route, F = FORM; if (!F || V.dsalvando || V.dlendo) return; const d = F.d;
+  const nome = String(d.nome || "").trim(), link = limpaLink(d.link); if (!nome) return toast("Escreva o nome do curso"); if (link === null) return toast("Confira o link de verificação");
+  const novo = id0 === "novo", id = novo ? (F.id || (F.id = newId("d"))) : id0;
+  if (d.nova) {
+    V.dsalvando = true; render();
+    try { await api("POST", { id, img: d.nova }, DIPL); }
+    catch (e) { V.dsalvando = false; if (e.code === 401) return sessaoTerminou(); render(); return toast(e.code ? "O servidor recusou a imagem. Tente outro arquivo." : "Para enviar o arquivo, precisa de internet."); }
+    V.dsalvando = false; DIMG.set(id, d.nova);
+  }
+  const c = curso(d.curso);
+  const x = { id, curso: c ? c.id : "", nome: nome.slice(0, 140), quem: String(d.quem || "").trim().slice(0, 100), proj: d.proj || "", fim: d.fim || "", link, thumb: safeImg(d.thumb), img: d.nova ? Date.now() : d.img || 0, ts: d.ts || Date.now() };
+  if (c && (c.estado !== "feito" || c.fim !== x.fim)) put("cursos", c.id, { ...c, estado: "feito", fim: x.fim });
+  put("diplomas", id, x); if (FORM === F) FORM = null; toast("Diploma salvo");
+  if (V.route[0] !== "diploma-editar") return;
+  if (novo) { history.replaceState(null, "", "#diploma/" + id); V.route = ["diploma", id]; render(); scrollTo(0, 0); } else back();
+}
+function acaoCurso(a, d) {
+  const F = FORM && FORM.d;
+  switch (a) {
+    case "fset": if (F) F[d.k] = d.v; return render();
+    case "faadd": if (!F) return; if (!String(F.novas || "").trim()) return toast("Escreva o nome da aula primeiro"); novasAulas(F); return render();
+    case "famove": { const i = +d.i, j = i + +d.d; [F.aulas[i], F.aulas[j]] = [F.aulas[j], F.aulas[i]]; return render(); }
+    case "fadel": { const x = F.aulas[+d.i], n = vivos("cnotas").filter(n => n.aula === x.id).length;
+      return confirma("Apagar esta aula?", `“${x.n}” sai do curso quando você salvar.${n ? " As anotações dela continuam, em “Curso inteiro”." : ""}`).then(sim => { if (sim && FORM && FORM.d === F) { F.aulas = F.aulas.filter(y => y !== x); render(); } }); }
+    case "savecurso": { if (!F) return; const nome = String(F.nome || "").trim(), link = limpaLink(F.link); if (!nome) return toast("Escreva o nome do curso"); if (link === null) return toast("Confira o link do curso");
+      novasAulas(F); const novo = !F.id, id = F.id || newId("c"), aulas = F.aulas.map(x => ({ ...x, n: x.n.trim().slice(0, 140) })).filter(x => x.n);
+      put("cursos", id, { id, nome: nome.slice(0, 140), quem: String(F.quem || "").trim().slice(0, 100), link, proj: F.proj || "", estado: F.estado, fim: F.estado === "feito" ? F.fim || today() : "", aulas, livros: (curso(id) || F).livros || [], ts: F.ts || Date.now() });
+      FORM = null; toast(novo ? "Curso criado" : "Curso salvo"); if (!novo) return back(); history.replaceState(null, "", "#curso/" + id); V.route = ["curso", id]; render(); return scrollTo(0, 0); }
+    case "capaga": { const c = curso(d.id); if (!c) return; const n = notasDe(c.id).length;
+      return confirma("Apagar este curso?", `“${c.nome}” sai do app${n ? `, junto com ${plural(n, "anotação", "anotações")}` : ""}. O diploma, se houver, continua no mural. Você pode restaurar em Configurações, Apagados.`).then(sim => { if (!sim) return; put("cursos", c.id, { ...c, apagado: Date.now() }); FORM = null; toast("Curso apagado"); go("cursos"); }); }
+    case "caula": { const c = curso(d.id); if (c) put("cursos", c.id, { ...c, aulas: aulasDe(c).map(x => x.id === d.v ? { ...x, ok: !x.ok } : x) }); return; }
+    case "caulas": V.caulas = { ...V.caulas, [d.id]: !(V.caulas || {})[d.id] }; return render();
+    case "cnfiltro": V.cnf = { ...V.cnf, [d.id]: d.v }; return render();
+    case "savecnota": { if (!F) return; const texto = String(F.texto || "").trim(); if (!texto) return toast("Escreva a anotação primeiro"); const id = F.id || newId("n");
+      put("cnotas", id, { id, curso: F.curso, aula: F.aula || "", texto: texto.slice(0, 20000), criado: F.criado || today(), ts: F.ts || Date.now() }); FORM = null; toast("Anotação salva"); return back(); }
+    case "cnapaga": { const n = S.cnotas[d.id]; if (!n) return;
+      return confirma("Apagar esta anotação?", `“${n.texto.slice(0, 80)}${n.texto.length > 80 ? "…" : ""}” Você pode restaurar em Configurações, Apagados.`).then(sim => { if (!sim) return; put("cnotas", n.id, { ...n, apagado: Date.now() }); toast("Anotação apagada"); if (d.volta) { FORM = null; back(); } }); }
+    case "clmais": { const c = curso(d.id); V.q.cl = ""; if (c) put("cursos", c.id, { ...c, livros: [...(c.livros || []), d.v] }); return toast("Livro ligado ao curso"); }
+    case "cltira": { const c = curso(d.id); if (c) put("cursos", c.id, { ...c, livros: (c.livros || []).filter(x => x !== d.v) }); return toast("Livro tirado do curso"); }
+    case "darquivo": { const f = $("#d-file"); f.value = ""; f.onchange = () => escolheDiploma(f.files[0]); return f.click(); }
+    case "savediploma": return salvaDiploma();
+    case "dapaga": { const x = diploma(d.id); if (!x) return;
+      return confirma("Apagar este diploma?", `“${x.nome}” sai do mural. Você pode restaurar em Configurações, Apagados.`).then(sim => { if (!sim) return; put("diplomas", x.id, { ...x, apagado: Date.now() }); FORM = null; toast("Diploma apagado"); go("mural"); }); }
+    case "dbaixa": { const x = diploma(d.id); return (DIMG.has(d.id) ? Promise.resolve({ img: DIMG.get(d.id) }) : api("GET", null, DIPL + "?id=" + encodeURIComponent(d.id))).then(({ img }) => { if (!safeImg(img)) throw 0; const l = document.createElement("a"); l.href = img; l.download = "diploma-" + (norm(x.nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "curso") + ".jpg"; document.body.appendChild(l); l.click(); l.remove(); }).catch(() => toast("Não consegui baixar a imagem")); }
+  }
+}
+
 /* ---------- apagados ---------- */
 const semMarca = (o, k) => { const x = { ...o }; delete x[k]; return x; };
 const APAGADOS = [
   { k: "livro", nome: "Livros", lista: () => todos().filter(apagadoEm).map(b => ({ id: b.id, ti: b.ti, sub: b.au, em: apagadoEm(b) })), volta: id => put("est", id, semMarca(S.est[id], "apagado")) },
   { k: "trilha", nome: "Trilhas", lista: () => todasTrilhas().filter(t => t.apagada).map(t => ({ id: t.id, ti: t.nome, sub: plural(t.itens.length, "livro", "livros"), em: t.apagada })), volta: id => put("trilhas", id, semMarca(S.trilhas[id], "apagada")) },
-  { k: "projeto", nome: "Projetos", lista: () => todosProjetos().filter(p => p.apagado).map(p => ({ id: p.id, ti: p.nome, sub: plural(livrosDe(p.id).length, "livro", "livros"), em: p.apagado })), volta: id => put("projetos", id, semMarca(S.projetos[id], "apagado")) }
+  { k: "projeto", nome: "Projetos", lista: () => todosProjetos().filter(p => p.apagado).map(p => ({ id: p.id, ti: p.nome, sub: plural(livrosDe(p.id).length, "livro", "livros"), em: p.apagado })), volta: id => put("projetos", id, semMarca(S.projetos[id], "apagado")) },
+  ...[["curso", "Cursos", "cursos", x => [x.nome, x.quem]], ["cnota", "Anotações de cursos", "cnotas", x => [x.texto.slice(0, 90), (S.cursos[x.curso] || {}).nome]], ["diploma", "Diplomas", "diplomas", x => [x.nome, x.quem]]].map(([k, nome, coll, txt]) => ({ k, nome, lista: () => Object.values(S[coll]).filter(x => x && x.apagado).map(x => ({ id: x.id, ti: txt(x)[0], sub: txt(x)[1], em: x.apagado })), volta: id => put(coll, id, semMarca(S[coll][id], "apagado")) }))
 ];
 function apagadosView() {
   const G = APAGADOS.map(g => [g, g.lista().sort((a, b) => (+b.em || 0) - (+a.em || 0))]).filter(x => x[1].length);
@@ -964,12 +1180,12 @@ const notFound = () => `${top("Não encontrado", { back: 1 })}<p class="muted">E
 /* ---------- shell ---------- */
 function sideHtml() {
   const r = TAB_OF[V.route[0]] || "inicio", P = projetos(), item = (k, ic, n) => `<button data-a="go" data-r="${k}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(ic, "i")}${n}</button>`;
-  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("fisica", UI.estante, "Estante física")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}<button data-a="tematroca">${svg(escuro() ? UI.sol : UI.moon, "i")}${escuro() ? "Tema claro" : "Tema escuro"}</button></nav>
+  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("fisica", UI.estante, "Estante física")}${item("cursos", UI.curso, "Cursos")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}<button data-a="tematroca">${svg(escuro() ? UI.sol : UI.moon, "i")}${escuro() ? "Tema claro" : "Tema escuro"}</button></nav>
   <div class="plist"><span class="kicker muted" style="padding:0 12px 6px">Projetos</span>${P.map(p => `<button data-a="projeto" data-id="${esc(p.id)}" style="${V.route[0] === "projeto" && V.route[1] === p.id ? "background:var(--soft)" : ""}"><i style="--c:${esc(p.cor)}"></i>${esc(p.nome)}</button>`).join("")}<button data-a="go" data-r="projeto-novo" style="color:var(--mut)">+ Novo projeto</button></div>
   <button class="btn lime wide" data-a="go" data-r="adicionar">${svg(UI.add, "i")} Adicionar livro</button>`;
 }
 function navHtml() {
-  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0;
+  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0 === "cursos" ? "inicio" : r0;
   return [["inicio", "Início", UI.inicio], ["fisica", "Estante", UI.estante], ["adicionar", "Adicionar", UI.add], ["buscar", "Buscar", UI.buscar], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}<span>${n}</span></button>`).join("");
 }
 function render() {
@@ -982,23 +1198,27 @@ function render() {
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const html = r === "projeto" ? projetoView(a) : r === "lista" ? listaView(a, b, c || "") : r === "livro" ? livroView(a) : r === "trilha" ? trilhaView(a) : r === "trilha-editar" ? trilhaEditor()
     : r === "buscar" ? buscarView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
-    : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "fisica" ? fisicaView() : r === "colocar" ? colocarView() : r === "marcar-tenho" ? marcarTenhoView() : r === "apagados" ? apagadosView() : inicio();
+    : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "fisica" ? fisicaView() : r === "colocar" ? colocarView() : r === "marcar-tenho" ? marcarTenhoView() : r === "apagados" ? apagadosView() : r === "cursos" ? cursosView() : r === "curso" ? cursoView(a) : r === "curso-editar" ? cursoForm(a) : r === "curso-livros" ? cursoLivros(a) : r === "cnota" ? cnotaForm(a, b, c) : r === "mural" ? muralView() : r === "diploma" ? diplomaView(a) : r === "diploma-editar" ? diplomaForm(a, b) : inicio();
+  document.body.classList.toggle("nomural", r === "mural");
   if (r === "fisica") buscaCapasEstante();
   const draftNote = $("#n-txt") ? [$("#n-txt").value, $("#n-ref").value] : null;
   m.innerHTML = html;
   if (draftNote && $("#n-txt")) { $("#n-txt").value = draftNote[0]; $("#n-ref").value = draftNote[1]; }
+  if (["mural", "diploma", "diploma-editar"].includes(r)) buscaDiplomas();
   $("#side").innerHTML = sideHtml(); $("#nav").innerHTML = navHtml();
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
 }
 
 /* ---------- eventos ---------- */
+const ACOES_CURSO = new Set(["fset", "faadd", "famove", "fadel", "savecurso", "capaga", "caula", "caulas", "cnfiltro", "savecnota", "cnapaga", "clmais", "cltira", "darquivo", "savediploma", "dapaga", "dbaixa"]);
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-a]"); if (!t) return;
   const d = t.dataset, a = d.a;
   if (a === "showpw") { V.showpw = !V.showpw; const i = $("#lg-pw"); i.type = V.showpw ? "text" : "password"; t.textContent = V.showpw ? "Ocultar" : "Mostrar"; return; }
   if (!V.auth) return;
   if (["data", "prog"].includes(a)) return;
-  e.preventDefault();
+  if (t.tagName !== "A") e.preventDefault();
+  if (ACOES_CURSO.has(a)) return acaoCurso(a, d);
   switch (a) {
     case "back": return back();
     // estante física
@@ -1015,7 +1235,7 @@ document.addEventListener("click", async e => {
     case "colmesmo": { const x = COL.aviso; if (x) { COL.aviso = null; marcaNaEstante(byId(x.id), x.info, true); } return; }
     case "coloutra": { const x = COL.aviso; if (x) { COL.aviso = null; novoNaEstante(x.info, byId(x.id)); } return; }
     case "colmao": ADD = { isbn: (COL.aviso || {}).isbn || "", ti: ADD.q || "", passo: "manual" }; return go("adicionar");
-    case "go": if (d.r === "adicionar") { ADD = { proj: d.p !== undefined ? d.p : undefined }; } if (d.r === "perfil-editar") { V.draftPf = null; V.origPf = null; } if (d.r === "projeto-novo" || d.r === "projeto-editar") V.draftPj = null; return d.id ? go(d.r, d.id) : go(d.r);
+    case "go": if (d.r === "adicionar") { ADD = { proj: d.p !== undefined ? d.p : undefined }; } if (d.r === "perfil-editar") { V.draftPf = null; V.origPf = null; } if (d.r === "projeto-novo" || d.r === "projeto-editar") V.draftPj = null; FORM = null; return go(...[d.r, d.id, d.x, d.y].filter(Boolean));
     case "projeto": return go("projeto", d.id);
     case "livro": V.fis.sel = ""; go("livro", d.id); if (d.foco === "nota") V.notaAberta = d.id; if (d.foco === "nota") setTimeout(() => { const n = $("#anot"); if (n) n.scrollIntoView({ behavior: "smooth" }); }, 80); return;
     case "lista": V.st = ""; V.sort = "ord"; return go("lista", d.p, d.c, d.t || "");
@@ -1112,7 +1332,9 @@ document.addEventListener("click", async e => {
     case "mttog": { const f = V.mtFora || (V.mtFora = new Set()); if (f.has(d.id)) f.delete(d.id); else f.add(d.id); return render(); }
     case "mtall": { V.mtFora = d.v === "1" ? new Set() : new Set(lidosSemTenho().map(b => b.id)); return render(); }
     case "mtok": { const f = V.mtFora || new Set(), L = lidosSemTenho().filter(b => !f.has(b.id)); if (!L.length) return; L.forEach(b => { const e0 = S.est[b.id] || {}; S.est[b.id] = Object.assign({}, e0, { tem: true }); FILA["est/" + b.id] = { coll: "est", id: b.id, value: S.est[b.id] }; }); salvaFila(); cache(); V.mtFora = null; toast(plural(L.length, "livro marcado", "livros marcados") + " como Tenho"); enviaFila(); return back(); }
-    case "export": { const blob = new Blob([JSON.stringify({ app: "pinakes", exportado: new Date().toISOString(), ...S }, null, 1)], { type: "application/json" }); const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = `pinakes-backup-${today()}.json`; document.body.appendChild(l); l.click(); setTimeout(() => { URL.revokeObjectURL(l.href); l.remove(); }, 500); return toast("Backup baixado"); }
+    case "export": { const imagens = {}; let faltou = 0; const comImg = Object.values(S.diplomas).filter(x => x && x.img); if (comImg.length) toast("Preparando o backup…");
+      for (const x of comImg) { try { const im = DIMG.get(x.id) || (await api("GET", null, DIPL + "?id=" + encodeURIComponent(x.id))).img; if (safeImg(im)) imagens[x.id] = im; else faltou++; } catch (err) { faltou++; } }
+      const blob = new Blob([JSON.stringify({ app: "pinakes", exportado: new Date().toISOString(), ...S, imagens }, null, 1)], { type: "application/json" }); const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = `pinakes-backup-${today()}.json`; document.body.appendChild(l); l.click(); setTimeout(() => { URL.revokeObjectURL(l.href); l.remove(); }, 500); return toast(faltou ? `Backup baixado, mas faltou a imagem de ${plural(faltou, "diploma", "diplomas")}` : "Backup baixado"); }
     case "import": { const i = $("#imp"); i.value = ""; i.onchange = () => i.files[0] && importFile(i.files[0]); return i.click(); }
     case "csv": { const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`; const rows = [["id", "titulo", "autor", "projetos", "categoria", "status", "tenho", "edicao_que_tenho", "inicio", "fim", "avaliacao"]].concat(all().map(b => { const e0 = S.est[b.id] || {}; return [b.id, b.ti, b.au, projsOf(b).join(" "), b.tr, stOf(b), temOf(b) ? "sim" : "", e0.edicao, e0.ini, e0.fim, e0.av || ""]; })); try { await navigator.clipboard.writeText(rows.map(r => r.map(q).join(",")).join("\n")); toast("CSV copiado"); } catch (err) { toast("Não consegui copiar"); } return; }
     case "logout": if (!t.dataset.sure) { t.dataset.sure = "1"; t.querySelector("b").textContent = "Toque de novo para sair"; return; } return logout("");
@@ -1120,10 +1342,10 @@ document.addEventListener("click", async e => {
 });
 function keepTr() { if (!TR) return; const n = $("#tr-nome"), p = $("#tr-para"); if (n) TR.nome = n.value; if (p) TR.para = p.value; }
 async function importFile(file) {
-  let data;
-  try { const j = JSON.parse(await file.text()); data = {}; ["est", "notas", "extras", "projetos", "trilhas", "perfil"].forEach(k => { if (j[k] && typeof j[k] === "object") data[k] = j[k]; }); } catch (e) { return toast("Arquivo não reconhecido"); }
+  let data, imagens = {};
+  try { const j = JSON.parse(await file.text()); data = {}; Object.keys(S).forEach(k => { if (j[k] && typeof j[k] === "object") data[k] = j[k]; }); imagens = j.imagens && typeof j.imagens === "object" ? j.imagens : {}; } catch (e) { return toast("Arquivo não reconhecido"); }
   const n = Object.values(data).reduce((s, o) => s + Object.keys(o).length, 0); if (!n) return toast("Nada para importar");
-  try { await api("POST", { importar: data }); await pull(); toast(`Importado: ${plural(n, "item", "itens")}`); } catch (e) { toast("Não consegui importar"); }
+  try { await api("POST", { importar: data }); for (const id in imagens) if (safeImg(imagens[id])) await api("POST", { id, img: imagens[id] }, DIPL); await pull(); toast(`Importado: ${plural(n, "item", "itens")}`); } catch (e) { toast("Não consegui importar"); }
 }
 let debounce;
 document.addEventListener("input", e => {
@@ -1131,6 +1353,9 @@ document.addEventListener("input", e => {
   if (el.id === "lq") { V.q[el.dataset.k] = el.value; clearTimeout(debounce); debounce = setTimeout(render, 120); }
   if (el.id === "gq") { V.q.g = el.value; clearTimeout(debounce); debounce = setTimeout(() => { const r = $("#gres"); if (r) r.innerHTML = buscaRes(); }, 150); }
   if (el.id === "fq") { V.fis.q = el.value; clearTimeout(debounce); debounce = setTimeout(render, 120); }
+  if (FORM && el.dataset.f) FORM.d[el.dataset.f] = el.value;
+  if (FORM && el.dataset.fa && FORM.d.aulas[+el.dataset.fa]) FORM.d.aulas[+el.dataset.fa].n = el.value;
+  if (el.id === "clq") { V.q.cl = el.value; clearTimeout(debounce); debounce = setTimeout(render, 150); }
   if (el.id === "nq") { V.q.n = el.value; clearTimeout(debounce); debounce = setTimeout(render, 150); }
   if (el.id === "tr-q" && TR) { keepTr(); TR.q = el.value; clearTimeout(debounce); debounce = setTimeout(render, 150); }
   if (el.dataset && el.dataset.a === "prog" && el.type === "range") { const c = el.closest(".prog"); const b2 = c && c.querySelector(".disp"); if (b2) b2.textContent = el.value + "%"; const n = c && c.querySelector('input[type=number][data-k=pct]'); if (n) n.value = el.value; }
@@ -1145,6 +1370,8 @@ document.addEventListener("change", e => {
   if (LV && el0.id === "lv-cor") { lvLe(); Object.assign(LV, { capaCor: el0.value, capaImg: "", capaMudou: true }); return lvMostra(); }
   if (LV && el0.dataset.lvcat) { lvLe(); const pid = el0.dataset.lvcat; if (el0.value === "__nova") LV.nova[pid] = ""; else { delete LV.nova[pid]; LV.cat[pid] = el0.value; } return lvMostra(); }
   const el = e.target;
+  if (FORM && el.dataset.f) { FORM.d[el.dataset.f] = el.value;
+    if (el.id === "f-curso") { const c = curso(el.value); if (c) Object.assign(FORM.d, { nome: c.nome, quem: c.quem || FORM.d.quem, proj: c.proj || FORM.d.proj }); return render(); } }
   if (el.id === "sortf") { V.sort = el.value; return render(); }
   if (el.dataset.a === "data") return setEst(el.dataset.id, { [el.dataset.k]: /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : "" });
   if (el.dataset.a === "prog") { const k = el.dataset.k, max = k === "pct" ? 100 : 20000, v = Math.max(0, Math.min(max, Math.round(+el.value || 0)));
