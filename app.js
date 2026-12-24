@@ -86,7 +86,10 @@ const projetos = () => todosProjetos().filter(p => !p.apagado);
 const proj = id => projetos().find(p => p.id === id);
 const livrosDe = pid => all().filter(b => projsOf(b).includes(pid));
 /* Livro adicionado pelo app não tem tipo: conta como fonte, para não sumir das categorias. */
-const tpOf = b => b.tp || "F";
+/* tpp: o mesmo livro pode ter outro tipo em outro projeto. */
+const tpOf = (b, pid) => (b.tpp && b.tpp[pid]) || b.tp || "F";
+/* cats: ordem fixa das categorias de um projeto (opcional); as que não estão na lista vão para o fim. */
+const ordemCats = (p, G) => { const i = k => { const n = (p.cats || []).indexOf(k); return n < 0 ? 999 : n; }; return p.cats ? G.sort((x, y) => i(x[0]) - i(y[0])) : G; };
 const catOf = (b, pid) => (b.trp && b.trp[pid]) || b.tr || "Sem categoria";
 /* A versão salva pela pessoa vale por cima da trilha que veio pronta (mesmo id). */
 const todasTrilhas = () => {
@@ -300,17 +303,17 @@ function inicio() {
 /* ---------- projeto ---------- */
 function projetoView(pid) {
   const p = proj(pid); if (!p) return notFound();
-  const L = livrosDe(pid), c = contar(L), tipos = [...new Set(L.map(tpOf))].sort((x, y) => "FER".indexOf(x) - "FER".indexOf(y));
-  const TIPOS = { F: "Fontes", E: "Estudos", R: "Recepção" };
+  const L = livrosDe(pid), c = contar(L), tipos = [...new Set(L.map(b => tpOf(b, pid)))].sort((x, y) => "FERL".indexOf(x) - "FERL".indexOf(y));
+  const TIPOS = { F: "Fontes", E: "Estudos", R: "Recepção", L: "Literatura" };
   const tipo = tipos.length > 1 ? (V.tipo[pid] || tipos[0]) : "";
   const tab = V.ptab[pid] || "cat";
-  const base = tipo ? L.filter(b => tpOf(b) === tipo) : L;
+  const base = tipo ? L.filter(b => tpOf(b, pid) === tipo) : L;
   const grupos = new Map(); base.forEach(b => { const k = p.org === "autor" ? (b.au || "Sem autor") : p.org === "nenhum" ? "Todos os livros" : catOf(b, pid); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(b); });
   const T = trilhas(pid);
   let body = "";
   if (tab === "cat") {
     body = (tipos.length > 1 ? `<div class="chips" style="margin-top:14px">${tipos.map(t => `<button class="chip" data-a="tipo" data-p="${esc(pid)}" data-v="${t}" aria-pressed="${t === tipo}">${TIPOS[t] || t}</button>`).join("")}</div>` : "") +
-      (base.length ? `<div class="card tradl" style="margin-top:14px;padding:4px 16px">${[...grupos].map(([k, it]) => { const cc = contar(it); return `<button class="trad" data-a="lista" data-p="${esc(pid)}" data-c="${esc(k)}" data-t="${esc(tipo)}"><span class="between" style="font-size:15px;font-weight:600"><span>${esc(k)}</span><span class="muted" style="font-weight:500">${cc.Lido} de ${it.length}</span></span><span class="bar"><i style="width:${cc.Lido / it.length * 100}%;background:${esc(p.cor)}"></i><i style="width:${(cc.Tenho + cc.Lendo) / it.length * 100}%;background:color-mix(in srgb,${esc(p.cor)} 35%,transparent)"></i></span></button>`; }).join("")}
+      (base.length ? `<div class="card tradl" style="margin-top:14px;padding:4px 16px">${ordemCats(p, [...grupos]).map(([k, it]) => { const cc = contar(it); return `<button class="trad" data-a="lista" data-p="${esc(pid)}" data-c="${esc(k)}" data-t="${esc(tipo)}"><span class="between" style="font-size:15px;font-weight:600"><span>${esc(k)}</span><span class="muted" style="font-weight:500">${cc.Lido} de ${it.length}</span></span><span class="bar"><i style="width:${cc.Lido / it.length * 100}%;background:${esc(p.cor)}"></i><i style="width:${(cc.Tenho + cc.Lendo) / it.length * 100}%;background:color-mix(in srgb,${esc(p.cor)} 35%,transparent)"></i></span></button>`; }).join("")}
       <p class="small muted row" style="gap:16px;margin:0;padding:10px 0"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:${esc(p.cor)}"></i>lidos</span><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:color-mix(in srgb,${esc(p.cor)} 35%,transparent)"></i>na estante ou lendo</span></p></div>`
         : `<div class="dark" style="margin-top:18px;padding:20px;display:flex;flex-direction:column;gap:12px"><span class="kicker" style="color:var(--lime)">Monte este projeto</span><span class="disp" style="font-size:24px;font-weight:700;line-height:1.1">Adicione livros pelo código de barras ou pela busca.</span><div class="grid2"><button class="btn lime" data-a="go" data-r="adicionar" data-p="${esc(pid)}">Escanear ISBN</button><button class="btn" style="background:none;border:1.5px solid rgb(255 255 255/.3)" data-a="go" data-r="buscar">Buscar livro</button></div></div>`);
   } else if (tab === "tri") {
@@ -335,7 +338,7 @@ function trilhaCard(t) {
 function listaView(pid, catName, tipo) {
   const p = proj(pid); if (!p) return notFound();
   const key = pid + "|" + catName + "|" + tipo;
-  let L = livrosDe(pid).filter(b => (!tipo || tpOf(b) === tipo) && (catName === "*" || (p.org === "autor" ? (b.au || "Sem autor") : p.org === "nenhum" ? "Todos os livros" : catOf(b, pid)) === catName));
+  let L = livrosDe(pid).filter(b => (!tipo || tpOf(b, pid) === tipo) && (catName === "*" || (p.org === "autor" ? (b.au || "Sem autor") : p.org === "nenhum" ? "Todos os livros" : catOf(b, pid)) === catName));
   const c = contar(L), total = L.length, q = norm(V.q[key] || "");
   L = L.filter(b => (!V.st || (V.st === "-" ? !stOf(b) : V.st === "Tenho" ? temOf(b) : stOf(b) === V.st)) && (!q || norm(`${b.ti} ${b.au} ${b.ed || ""} ${(S.est[b.id] || {}).edicao || ""}`).includes(q)));
   if (V.sort === "ti") L.sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
@@ -390,7 +393,7 @@ function livroView(id) {
   const b = byId(id); if (!b) return notFound();
   buscaCapa(b);
   const e = S.est[b.id] || {}, s = stOf(b), av = e.av || 0, P = projsOf(b).map(proj).filter(Boolean);
-  const info = [["Edição sugerida", b.ed], ["Por que ler", b.why], ["Fonte antiga", b.src], [b.tp === "E" ? "Nível" : "Gênero", b.tp === "E" ? b.nv : b.gen], ["Língua", b.lg], ["Período", b.sub], ["Prioridade", b.pr ? ["", "1 · Núcleo", "2 · Essencial", "3 · Aprofundar", "4 · Hiperfoco"][b.pr] : ""], ["Indicado por", b.ind], ["Situação da edição", b.cf], ["Bilíngue", b.bi], ["ISBN", e.isbn || b.isbn]].filter(x => x[1]);
+  const info = [["Título original", b.orig], ["Edição sugerida", b.ed], ["Por que ler", b.why], ["Fonte antiga", b.src], ["Nível", b.nv], ["Gênero", b.gen], ["Língua", b.lg], ["Subdivisão", b.sub], ["Prioridade", b.pr ? ["", "1 · Núcleo", "2 · Essencial", "3 · Aprofundar", "4 · Hiperfoco"][b.pr] : ""], ["Indicado por", b.ind], ["Situação da edição", b.cf], ["Bilíngue", b.bi], ["ISBN", e.isbn || b.isbn]].filter(x => x[1]);
   const estudos = all().filter(x => (x.liga || []).includes(b.id)), sobre = (b.liga || []).map(byId).filter(Boolean);
   const T = trilhas().filter(t => t.itens.includes(b.id));
   const edicao = e.edicao || (String(b.id).startsWith("X") ? b.ed : "") || "";

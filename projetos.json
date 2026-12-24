@@ -26,6 +26,37 @@
    "icone": "sha",
    "org": "cat",
    "catLabel": "Gêneros"
+  },
+  {
+   "id": "feminismo",
+   "nome": "Feminismo",
+   "sub": "As correntes, os debates entre elas e os temas.",
+   "cor": "#B5179E",
+   "icone": "estrela",
+   "org": "cat",
+   "catLabel": "Correntes e temas",
+   "cats": [
+    "Origens",
+    "Feminismo liberal",
+    "Feminismo radical",
+    "Marxista e socialista",
+    "Feminismo materialista",
+    "Feminismo anarquista",
+    "Existencialismo, psicanálise e diferença",
+    "Feminismo lésbico",
+    "Pós-estruturalismo, queer e transfeminismo",
+    "Brasil",
+    "América Latina: decolonial e comunitário",
+    "África, Ásia e mundo islâmico",
+    "Ecofeminismo",
+    "Panoramas e referência",
+    "História das mulheres",
+    "História e pesquisa no Brasil",
+    "Corpo, ciência e violência",
+    "Cidade e moradia",
+    "Ficção",
+    "Memória e autobiografia"
+   ]
   }
  ],
  "livros": {
@@ -72,6 +103,90 @@
    ],
    "trp": {
     "shakespeare": "Comédias"
+   }
+  },
+  "RU101": {
+   "projs": [
+    "pmy1pd37c",
+    "feminismo"
+   ],
+   "trp": {
+    "feminismo": "Marxista e socialista"
+   },
+   "tpp": {
+    "feminismo": "F"
+   }
+  },
+  "RU102": {
+   "projs": [
+    "pmy1pd37c",
+    "feminismo"
+   ],
+   "trp": {
+    "feminismo": "Marxista e socialista"
+   },
+   "tpp": {
+    "feminismo": "F"
+   }
+  },
+  "RU163": {
+   "projs": [
+    "pmy1pd37c",
+    "feminismo"
+   ],
+   "trp": {
+    "feminismo": "História das mulheres"
+   },
+   "tpp": {
+    "feminismo": "E"
+   }
+  },
+  "RU164": {
+   "projs": [
+    "pmy1pd37c",
+    "feminismo"
+   ],
+   "trp": {
+    "feminismo": "História das mulheres"
+   },
+   "tpp": {
+    "feminismo": "E"
+   }
+  },
+  "H006": {
+   "projs": [
+    "antiguidade",
+    "feminismo"
+   ],
+   "trp": {
+    "feminismo": "História das mulheres"
+   },
+   "tpp": {
+    "feminismo": "E"
+   }
+  },
+  "RU056": {
+   "projs": [
+    "pmy1pd37c",
+    "feminismo"
+   ],
+   "trp": {
+    "feminismo": "Ficção"
+   },
+   "tpp": {
+    "feminismo": "L"
+   }
+  },
+  "RU070": {
+   "projs": [
+    "pmy1pd37c",
+    "feminismo"
+   ],
+   "trp": {
+    "feminismo": "Ficção"
+   },
+   "tpp": {
+    "feminismo": "L"
    }
   }
  }
