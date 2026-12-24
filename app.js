@@ -85,6 +85,8 @@ const todosProjetos = () => {
 const projetos = () => todosProjetos().filter(p => !p.apagado);
 const proj = id => projetos().find(p => p.id === id);
 const livrosDe = pid => all().filter(b => projsOf(b).includes(pid));
+/* Livro adicionado pelo app não tem tipo: conta como fonte, para não sumir das categorias. */
+const tpOf = b => b.tp || "F";
 const catOf = (b, pid) => (b.trp && b.trp[pid]) || b.tr || "Sem categoria";
 /* A versão salva pela pessoa vale por cima da trilha que veio pronta (mesmo id). */
 const todasTrilhas = () => {
@@ -298,11 +300,11 @@ function inicio() {
 /* ---------- projeto ---------- */
 function projetoView(pid) {
   const p = proj(pid); if (!p) return notFound();
-  const L = livrosDe(pid), c = contar(L), tipos = [...new Set(L.map(b => b.tp).filter(Boolean))];
+  const L = livrosDe(pid), c = contar(L), tipos = [...new Set(L.map(tpOf))].sort((x, y) => "FER".indexOf(x) - "FER".indexOf(y));
   const TIPOS = { F: "Fontes", E: "Estudos", R: "Recepção" };
   const tipo = tipos.length > 1 ? (V.tipo[pid] || tipos[0]) : "";
   const tab = V.ptab[pid] || "cat";
-  const base = tipo ? L.filter(b => b.tp === tipo) : L;
+  const base = tipo ? L.filter(b => tpOf(b) === tipo) : L;
   const grupos = new Map(); base.forEach(b => { const k = p.org === "autor" ? (b.au || "Sem autor") : p.org === "nenhum" ? "Todos os livros" : catOf(b, pid); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(b); });
   const T = trilhas(pid);
   let body = "";
@@ -333,7 +335,7 @@ function trilhaCard(t) {
 function listaView(pid, catName, tipo) {
   const p = proj(pid); if (!p) return notFound();
   const key = pid + "|" + catName + "|" + tipo;
-  let L = livrosDe(pid).filter(b => (!tipo || b.tp === tipo) && (catName === "*" || (p.org === "autor" ? (b.au || "Sem autor") : p.org === "nenhum" ? "Todos os livros" : catOf(b, pid)) === catName));
+  let L = livrosDe(pid).filter(b => (!tipo || tpOf(b) === tipo) && (catName === "*" || (p.org === "autor" ? (b.au || "Sem autor") : p.org === "nenhum" ? "Todos os livros" : catOf(b, pid)) === catName));
   const c = contar(L), total = L.length, q = norm(V.q[key] || "");
   L = L.filter(b => (!V.st || (V.st === "-" ? !stOf(b) : V.st === "Tenho" ? temOf(b) : stOf(b) === V.st)) && (!q || norm(`${b.ti} ${b.au} ${b.ed || ""} ${(S.est[b.id] || {}).edicao || ""}`).includes(q)));
   if (V.sort === "ti") L.sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
