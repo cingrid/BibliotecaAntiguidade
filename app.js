@@ -180,9 +180,15 @@ function put(coll, id, obj) {
 const setEst = (id, patch) => put("est", id, Object.assign({}, S.est[id] || {}, patch));
 
 /* ---------- navegação ---------- */
-function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/"); if (location.hash !== h) location.hash = h; else { V.route = route; render(); } }
+function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/"); if (location.hash !== h) { indo = true; location.hash = h; } else { V.route = route; render(); } }
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
-addEventListener("hashchange", () => { stopScan(); edFecha(); lvFecha(); if (fechaConfirma) fechaConfirma(false); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
+/* Abrir uma tela começa no topo; voltar devolve a pessoa para onde estava (página e fileiras de capas). */
+let indo = false; const LUGAR = {};
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+const fileiras = () => [...document.querySelectorAll("#main .rola,#main .chips,#main .hscroll,#main .pgrid")];
+addEventListener("hashchange", () => { LUGAR[V.route.join("/")] = { y: scrollY, x: fileiras().map(f => f.scrollLeft) };
+  stopScan(); edFecha(); lvFecha(); if (fechaConfirma) fechaConfirma(false); readHash(); render();
+  const p = indo ? null : LUGAR[V.route.join("/")]; indo = false; if (p) fileiras().forEach((f, i) => { if (p.x[i]) f.scrollLeft = p.x[i]; }); scrollTo(0, p ? p.y : 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
 const TAB_OF = { inicio: "inicio", projetos: "projetos", projeto: "projetos", lista: "projetos", trilhas: "projetos", trilha: "projetos", livro: "projetos", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "perfil", "sem-projeto": "fisica", "projeto-novo": "projetos", "projeto-editar": "projetos", "trilha-editar": "projetos", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config", cursos: "cursos", curso: "cursos", "curso-editar": "cursos", "curso-livros": "cursos", cnota: "cursos", mural: "cursos", diploma: "cursos", "diploma-editar": "cursos" };
 
@@ -508,7 +514,11 @@ const quero = () => dosProjetos().filter(b => stOf(b) === "Quero");
 
 function semProjetoView() {
   const L = all().filter(b => !emProjeto(b)).sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
-  return `${top("Sem projeto", { back: 1, backLabel: "Estante física", size: 36, sub: L.length ? "Estes livros não aparecem no Início nem na Estante. Abra um livro e toque em Editar para colocar em um projeto." : "" })}<div class="narrow">${L.length ? `<div class="card list" style="margin-top:14px">${L.map(bookRow).join("")}</div>` : `<div class="card empty" style="margin-top:14px"><b class="disp">Nenhum livro sem projeto</b></div>`}</div>`;
+  const G = todosProjetos().filter(p => p.apagado).map(p => ({ p, n: L.filter(b => projsOf(b).includes(p.id)).length })).filter(x => x.n), R = L.filter(b => !G.some(x => projsOf(b).includes(x.p.id)));
+  return `${top("Sem projeto", { back: 1, backLabel: "Estante física", size: 36, sub: L.length ? "Estes livros não aparecem no Início nem na Estante." : "" })}<div class="narrow">
+  ${G.map(({ p }) => `<div class="card" style="margin-top:14px;padding:18px;display:flex;flex-direction:column;gap:12px"><b class="disp" style="font-size:24px">${esc(p.nome)}</b><span>${plural(livrosDe(p.id).length, "livro deste projeto", "livros deste projeto")}. Você apagou o projeto, e os livros continuam ligados a ele.</span><button class="btn" data-a="voltaproj" data-id="${esc(p.id)}">Restaurar o projeto ${esc(p.nome)}</button></div>`).join("")}
+  ${R.length ? `<div class="sec"><div class="sec-h"><h2>${G.length ? "Outros livros" : "Livros"}</h2><span class="muted small">${R.length}</span></div><p class="muted" style="margin:0 0 8px">Abra um livro e toque em Editar para colocar em um projeto.</p><div class="card list">${R.map(bookRow).join("")}</div></div>` : ""}
+  ${L.length ? "" : `<div class="card empty" style="margin-top:14px"><b class="disp">Nenhum livro sem projeto</b></div>`}</div>`;
 }
 function comprasView() {
   const L = quero().sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
@@ -601,9 +611,9 @@ function lvAbre(id) {
   const b = byId(id); if (!b) return; const e = S.est[id] || {};
   const cat = {}; projetos().forEach(p => { cat[p.id] = projsOf(b).includes(p.id) ? catOf(b, p.id) : "Sem categoria"; });
   LV = { id, ti: b.ti, au: b.au || "", projs: [...projsOf(b)], cat, cat0: { ...cat }, nova: {}, capaImg: e.capaImg || "", capaCor: e.capaCor || "", capaMudou: false };
-  lvMostra(); const f = $("#lvw [data-a=lvfecha].iconbtn"); if (f) f.focus();
+  lvMostra(); const f = $("#lvw [data-a=lvfecha].iconbtn"); if (f) f.focus({ preventScroll: true });
 }
-function lvFecha() { if (!LV) return; const id = LV.id; LV = null; lvMostra(); const f = [...document.querySelectorAll('[data-a="lvabre"]')].find(x => x.dataset.id === id); if (f) f.focus(); }
+function lvFecha() { if (!LV) return; const id = LV.id; LV = null; lvMostra(); const f = [...document.querySelectorAll('[data-a="lvabre"]')].find(x => x.dataset.id === id); if (f) f.focus({ preventScroll: true }); }
 function lvLe() { if (!LV) return; const t = $("#lv-ti"), a = $("#lv-au"); if (t) LV.ti = t.value; if (a) LV.au = a.value; document.querySelectorAll("[data-nova]").forEach(i => { LV.nova[i.dataset.nova] = i.value; }); }
 function lvPrevia() {
   const b = byId(LV.id);
@@ -654,10 +664,10 @@ function edAbre(id) {
   const b = byId(id); if (!b) return;
   const e = S.est[id] || {}, au = String(b.au || "").split(/[,;(/]/)[0].trim();
   ED = { id, q: (String(b.ti).split(/[(:;/]/)[0].trim() + (/^(an[oô]nimo|v[aá]rios)/i.test(au) ? "" : " " + au)).trim(), txt: e.edicao || (id.startsWith("X") ? b.ed : "") || "", isbn: isbnDe(b), res: null, busy: false, msg: "" };
-  edMostra(); const f = $("#edw [data-a=edfecha].iconbtn"); if (f) f.focus();
+  edMostra(); const f = $("#edw [data-a=edfecha].iconbtn"); if (f) f.focus({ preventScroll: true });
   edBusca(ED.q);
 }
-function edFecha() { if (!ED) return; const id = ED.id; stopScan(); ED = null; edMostra(); const f = [...document.querySelectorAll('[data-a="edabre"]')].find(x => x.dataset.id === id); if (f) f.focus(); }
+function edFecha() { if (!ED) return; const id = ED.id; stopScan(); ED = null; edMostra(); const f = [...document.querySelectorAll('[data-a="edabre"]')].find(x => x.dataset.id === id); if (f) f.focus({ preventScroll: true }); }
 function edMostra() {
   let w = $("#edw"); if (!w) { w = document.createElement("div"); w.id = "edw"; document.body.appendChild(w); }
   const b = ED && byId(ED.id); if (!b) { w.innerHTML = ""; return; }
@@ -1071,10 +1081,10 @@ function confirma(titulo, texto, ok = "Apagar") {
     w.innerHTML = `<div class="sheet-ov" style="z-index:70"><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-x"><h2 class="disp" id="cf-t" style="font-size:26px">${esc(titulo)}</h2><p id="cf-x" style="margin:0 0 8px;overflow-wrap:anywhere">${esc(texto)}</p><button class="btn wide" data-cf="1" style="background:#B0184F">${esc(ok)}</button><button class="btn ghost wide" data-cf="0">Cancelar</button></div></div>`;
     document.body.appendChild(w);
     const tecla = e => { if (e.key === "Escape") { e.stopPropagation(); fechaConfirma(false); } if (e.key === "Tab") { const B = [...w.querySelectorAll("button")], i = B.indexOf(document.activeElement); e.preventDefault(); B[(i + (e.shiftKey ? B.length - 1 : 1)) % B.length].focus(); } };
-    fechaConfirma = v => { fechaConfirma = null; document.removeEventListener("keydown", tecla, true); w.remove(); if (!v && antes && antes.isConnected) antes.focus(); resp(v); };
+    fechaConfirma = v => { fechaConfirma = null; document.removeEventListener("keydown", tecla, true); w.remove(); if (!v && antes && antes.isConnected) antes.focus({ preventScroll: true }); resp(v); };
     document.addEventListener("keydown", tecla, true);
     w.addEventListener("click", e => { const b = e.target.closest("[data-cf]"); if (b) fechaConfirma(b.dataset.cf === "1"); else if (e.target.classList.contains("sheet-ov")) fechaConfirma(false); });
-    w.querySelector('[data-cf="0"]').focus();
+    w.querySelector('[data-cf="0"]').focus({ preventScroll: true });
   });
 }
 
@@ -1105,7 +1115,7 @@ function fisicaView() {
   ${nq ? "" : `<div class="seg">${abas.map(([k, n]) => `<button data-a="fisf" data-v="${k}" aria-pressed="${F.f === k}">${n}</button>`).join("")}</div>`}<div class="chips">${[["projeto", "Por projeto"], ["junto", "Tudo junto"]].map(([k, n]) => `<button class="chip" data-a="fisg" data-v="${k}" aria-pressed="${F.g === k}">${n}</button>`).join("")}</div></div>${resp}</div>
   ${corpo}<div class="dentro" style="padding-top:18px;padding-bottom:18px"><button class="btn ink wide" data-a="colocar">Colocar livro na estante</button>${fora.length && !nq ? `<button class="link" style="display:block;margin:10px auto 0" data-a="go" data-r="sem-projeto">${plural(fora.length, "livro sem projeto", "livros sem projeto")}</button>` : ""}</div>${folha}`;
 }
-function fechaLivro() { const id = V.fis.sel; V.fis.sel = ""; render(); const b = [...document.querySelectorAll('[data-a="fissel"]')].find(x => x.dataset.id === id); if (b) b.focus(); }
+function fechaLivro() { const id = V.fis.sel; V.fis.sel = ""; render(); const b = [...document.querySelectorAll('[data-a="fissel"]')].find(x => x.dataset.id === id); if (b) b.focus({ preventScroll: true }); }
 function tiraDaEstante(b) { const e = S.est[b.id] || {}, p = { tem: false }; if (stOf(b) === "Tenho") p.status = ""; setEst(b.id, Object.assign({}, e, p)); }
 /* Procura, uma por vez, as capas que faltam; para quando ela sai da tela. */
 let capasRodando = false;
@@ -1231,11 +1241,31 @@ function navHtml() {
   const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0 === "cursos" || r0 === "buscar" ? "projetos" : r0;
   return [["inicio", "Início", UI.inicio], ["fisica", "Estante", UI.estante], ["adicionar", "Adicionar", UI.add], ["projetos", "Projetos", UI.projetos], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}<span>${n}</span></button>`).join("");
 }
+/* Atualiza a tela trocando só o que mudou. Refazer tudo a cada toque fazia a página subir no Safari. */
+const chaveNo = e => e.nodeType === 1 ? e.nodeName + "|" + (e.id || "") + "|" + (e.getAttribute("data-id") || "") + "|" + (e.nodeName === "IMG" ? e.getAttribute("src") : "") : e.nodeType;
+function troca(de, para) {
+  const A = [...de.childNodes], B = [...para.childNodes];
+  B.forEach((b, i) => {
+    const a = A[i];
+    if (!a) return de.appendChild(b);
+    if (chaveNo(a) !== chaveNo(b)) return a.replaceWith(b);
+    if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    if (a.nodeName === "TEXTAREA") { if (a.value !== b.value) a.value = b.value; return; }
+    troca(a, b);
+    if (a.nodeName === "INPUT" && a.type !== "file") { const v = b.getAttribute("value") || ""; if (a.value !== v && a.type !== "color") a.value = v; }
+    else if (a.nodeName === "SELECT") { const n = Math.max(0, [...b.options].findIndex(o => o.hasAttribute("selected"))); if (a.selectedIndex !== n) a.selectedIndex = n; }
+  });
+  A.slice(B.length).forEach(x => x.remove());
+}
+let naTela = "";
+function pinta(el, html, inteira) { if (inteira) { el.innerHTML = html; return; } const t = document.createElement("template"); t.innerHTML = html; troca(el, t.content); }
 function render() {
   document.body.classList.toggle("out", !V.auth);
   const m = $("#main");
   if (!CAT.length) return;
-  if (!V.auth) { edFecha(); if (!$("#lg-form")) { m.innerHTML = loginView(); $("#lg-form").addEventListener("submit", e => { e.preventDefault(); const p = $("#lg-pw").value; if (p) login(p); }); } else { $(".err").textContent = V.err; const b = $("#lg-go"); b.disabled = false; b.textContent = "Entrar"; } return; }
+  if (!V.auth) { edFecha(); if (!$("#lg-form")) { naTela = ""; m.innerHTML = loginView(); $("#lg-form").addEventListener("submit", e => { e.preventDefault(); const p = $("#lg-pw").value; if (p) login(p); }); } else { $(".err").textContent = V.err; const b = $("#lg-go"); b.disabled = false; b.textContent = "Entrar"; } return; }
   const [r, a, b, c] = V.route;
   if (r === "colocar" && $("#col-res")) { $("#col-res").innerHTML = colocarRes(); return; } // não refaz a tela: a câmera continua aberta
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
@@ -1246,11 +1276,13 @@ function render() {
   document.body.classList.toggle("cheia", ["inicio", "projetos", "projeto", "livro", "fisica"].includes(r) || html.startsWith(`<section class="abre"`));
   if (r === "fisica") buscaCapasEstante();
   const draftNote = $("#n-txt") ? [$("#n-txt").value, $("#n-ref").value] : null;
-  m.innerHTML = html;
+  const rota = V.route.join("/"), mesma = naTela === rota, y0 = scrollY; naTela = rota;
+  pinta(m, html, !mesma);
   if (draftNote && $("#n-txt")) { $("#n-txt").value = draftNote[0]; $("#n-ref").value = draftNote[1]; }
   if (["mural", "diploma", "diploma-editar"].includes(r)) buscaDiplomas();
-  $("#side").innerHTML = sideHtml(); $("#nav").innerHTML = navHtml();
-  if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+  pinta($("#side"), sideHtml()); pinta($("#nav"), navHtml());
+  if (mesma && Math.abs(scrollY - y0) > 1) scrollTo(0, y0);
+  if (keep) { const el = document.getElementById(keep.id); if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
 }
 
 /* ---------- eventos ---------- */
@@ -1268,7 +1300,7 @@ document.addEventListener("click", async e => {
     // estante física
     case "fisf": V.fis.f = d.v; return render();
     case "fisg": V.fis.g = d.v; return render();
-    case "fissel": V.fis.sel = d.id; render(); { const f = $(".sheet button"); if (f) f.focus(); } return;
+    case "fissel": V.fis.sel = d.id; render(); { const f = $(".sheet button"); if (f) f.focus({ preventScroll: true }); } return;
     case "fisfecha": { if (e.target !== t && t.classList.contains("sheet-ov")) return; return fechaLivro(); }
     case "fistira": { const b0 = byId(d.id); V.fis.sel = ""; if (b0) tiraDaEstante(b0); return toast("Tirado da estante"); }
     case "colocar": COL = { itens: [] }; ADD = { q: d.q || "" }; go("colocar"); if (d.q) setTimeout(() => buscaLivros(d.q), 80); return;
@@ -1355,11 +1387,12 @@ document.addEventListener("click", async e => {
     case "pjcor": keepPj(); V.draftPj.cor = d.v; return render();
     case "pjicone": keepPj(); V.draftPj.icone = d.v; return render();
     case "pjorg": keepPj(); V.draftPj.org = d.v; return render();
-    case "saveprojeto": { keepPj(); const D = V.draftPj; if (!D.nome.trim()) return toast("Dê um nome ao projeto"); const pid = D._for || ("p" + Date.now().toString(36)); const old = S.projetos[pid] || {};
-      put("projetos", pid, { ...old, id: pid, nome: D.nome.trim().slice(0, 40), sub: D.sub.trim().slice(0, 140), cor: /^#[0-9a-f]{6}$/i.test(D.cor) ? D.cor : "#6D3DF2", corEsc: old.corEsc || !proj(pid) || D.cor !== proj(pid).cor ? 1 : 0, icone: PICON[D.icone] ? D.icone : "livro", org: ["cat", "autor", "nenhum"].includes(D.org) ? D.org : "cat", ts: old.ts || Date.now(), ord: old.ord ?? (proj(pid) || {}).ord ?? 50 + projetos().length });
-      V.draftPj = null; toast(D._for ? "Projeto salvo" : "Projeto criado"); if (D._for) return back(); history.replaceState(null, "", "#projeto/" + pid); V.route = ["projeto", pid]; return render(); }
+    case "saveprojeto": { keepPj(); const D = V.draftPj; if (!D.nome.trim()) return toast("Dê um nome ao projeto"); const antigo = !D._for && todosProjetos().find(p => p.apagado && norm(p.nome).trim() === norm(D.nome).trim()), pid = D._for || (antigo && antigo.id) || ("p" + Date.now().toString(36)); const old = S.projetos[pid] || {};
+      put("projetos", pid, { ...semMarca(old, "apagado"), id: pid, nome: D.nome.trim().slice(0, 40), sub: D.sub.trim().slice(0, 140), cor: /^#[0-9a-f]{6}$/i.test(D.cor) ? D.cor : "#6D3DF2", corEsc: old.corEsc || !proj(pid) || D.cor !== proj(pid).cor ? 1 : 0, icone: PICON[D.icone] ? D.icone : "livro", org: ["cat", "autor", "nenhum"].includes(D.org) ? D.org : "cat", ts: old.ts || Date.now(), ord: old.ord ?? (proj(pid) || {}).ord ?? 50 + projetos().length });
+      V.draftPj = null; toast(D._for ? "Projeto salvo" : antigo ? `Projeto restaurado com ${plural(livrosDe(pid).length, "livro", "livros")}` : "Projeto criado"); if (D._for) return back(); history.replaceState(null, "", "#projeto/" + pid); V.route = ["projeto", pid]; return render(); }
     case "apagaprojeto": { const p0 = proj(d.id); if (!p0 || !await confirma("Apagar este projeto?", `“${p0.nome}” sai do app. Os livros e as trilhas continuam salvos. Você pode restaurar em Configurações, Apagados.`)) return;
       put("projetos", d.id, { ...(S.projetos[d.id] || {}), id: d.id, apagado: Date.now() }); V.draftPj = null; toast("Projeto apagado"); return go("inicio"); }
+    case "voltaproj": { const n = livrosDe(d.id).length; put("projetos", d.id, semMarca(S.projetos[d.id] || {}, "apagado")); toast(`Projeto restaurado com ${plural(n, "livro", "livros")}`); return go("projeto", d.id); }
     case "restaura": { const g = APAGADOS.find(x => x.k === d.k); if (!g) return; g.volta(d.id); return toast("Restaurado"); }
     // configurações
     case "pfimg": { const k = d.k === "foto" ? "foto" : "capa", f = $("#pffile"); if (!f) return; f.value = ""; f.onchange = () => { const file = f.files[0]; if (!file) return; if (!/^image\//.test(file.type) || file.size > 25e6) return toast("Escolha uma imagem de até 25 MB"); abrirCorte(URL.createObjectURL(file), k, true, url => { put("perfil", "me", Object.assign({}, perfil(), { [k]: url })); toast(k === "foto" ? "Foto trocada" : "Capa trocada"); }); }; return f.click(); }
