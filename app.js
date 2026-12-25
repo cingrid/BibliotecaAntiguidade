@@ -91,6 +91,9 @@ const todosProjetos = () => {
 };
 const projetos = () => todosProjetos().filter(p => !p.apagado);
 const proj = id => projetos().find(p => p.id === id);
+/* O Pinakes é dos projetos: Início, Estante e contagens olham só livros que estão em algum projeto. */
+const emProjeto = b => projsOf(b).some(proj);
+const dosProjetos = () => { const P = new Set(projetos().map(p => p.id)); return all().filter(b => projsOf(b).some(x => P.has(x))); };
 const livrosDe = pid => all().filter(b => projsOf(b).includes(pid));
 /* Livro adicionado pelo app não tem tipo: conta como fonte, para não sumir das categorias. */
 /* tpp: o mesmo livro pode ter outro tipo em outro projeto. */
@@ -110,9 +113,9 @@ const corDe = b => { const cc = (S.est[b.id] || {}).capaCor; if (/^#[0-9a-f]{6}$
 /* Capa escolhida à mão: cor lisa (capaCor) ou imagem enviada (capaImg) ganham da capa da edição. */
 const capaDe = b => { const e = S.est[b.id] || {}; return e.capaCor ? "" : safeImg(e.capaImg) || safeUrl(e.capa || b.capa); };
 const contar = L => { const c = { Lido: 0, Lendo: 0, Tenho: 0, Quero: 0, Tem: 0 }; L.forEach(b => { const s = stOf(b); if (s in c) c[s]++; if (temOf(b)) c.Tem++; }); return c; };
-const semLer = () => all().filter(b => temOf(b) && stOf(b) !== "Lido").sort((a, b) => (stOf(a) === "Lendo" ? 0 : 1) - (stOf(b) === "Lendo" ? 0 : 1) || a.ti.localeCompare(b.ti, "pt"));
+const semLer = () => dosProjetos().filter(b => temOf(b) && stOf(b) !== "Lido").sort((a, b) => (stOf(a) === "Lendo" ? 0 : 1) - (stOf(b) === "Lendo" ? 0 : 1) || a.ti.localeCompare(b.ti, "pt"));
 const lidosSemTenho = () => all().filter(b => stOf(b) === "Lido" && !temOf(b)).sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
-const lidosAno = () => all().filter(b => stOf(b) === "Lido" && String((S.est[b.id] || {}).fim || "").startsWith(ANO));
+const lidosAno = () => dosProjetos().filter(b => stOf(b) === "Lido" && String((S.est[b.id] || {}).fim || "").startsWith(ANO));
 const perfil = () => Object.assign({ nome: "Ingrid", usuario: "", bio: "", meta: 0, mostrarMeta: true }, S.perfil.me || {});
 
 /* ---------- servidor ---------- */
@@ -181,7 +184,7 @@ function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/");
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
 addEventListener("hashchange", () => { stopScan(); edFecha(); lvFecha(); if (fechaConfirma) fechaConfirma(false); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
-const TAB_OF = { inicio: "inicio", projetos: "projetos", projeto: "projetos", lista: "projetos", trilhas: "projetos", trilha: "projetos", livro: "projetos", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "projetos", "projeto-editar": "projetos", "trilha-editar": "projetos", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config", cursos: "cursos", curso: "cursos", "curso-editar": "cursos", "curso-livros": "cursos", cnota: "cursos", mural: "cursos", diploma: "cursos", "diploma-editar": "cursos" };
+const TAB_OF = { inicio: "inicio", projetos: "projetos", projeto: "projetos", lista: "projetos", trilhas: "projetos", trilha: "projetos", livro: "projetos", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "perfil", "sem-projeto": "fisica", "projeto-novo": "projetos", "projeto-editar": "projetos", "trilha-editar": "projetos", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config", cursos: "cursos", curso: "cursos", "curso-editar": "cursos", "curso-livros": "cursos", cnota: "cursos", mural: "cursos", diploma: "cursos", "diploma-editar": "cursos" };
 
 let toastT;
 function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
@@ -275,7 +278,7 @@ function top(title, opts = {}) {
   return `<div class="page-top">${opts.back ? `<div class="row" style="margin-bottom:12px"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${opts.backLabel ? `<span class="muted small" style="font-weight:600">${esc(opts.backLabel)}</span>` : ""}</div>` : ""}<div class="between"><h1 class="disp" style="font-size:${opts.size || 40}px">${esc(title)}</h1>${opts.right || ""}</div>${opts.sub ? `<p class="muted" style="margin:8px 0 0">${esc(opts.sub)}</p>` : ""}${syncMsg ? offline() : ""}</div>`;
 }
 const offline = () => `<div class="offline" role="status"><span style="width:32px;height:32px;border-radius:16px;background:#FF4B2B;display:flex;align-items:center;justify-content:center;flex:none;color:#fff">${svg(UI.wifi, "i")}</span><span style="flex:1;font-size:14px"><b>Sem conexão</b><span>${pendentes() ? plural(pendentes(), "mudança guardada", "mudanças guardadas") + " neste aparelho. Vão ser enviadas sozinhas quando a internet voltar." : "Mostrando a última cópia guardada neste aparelho."}</span></span></div>`;
-const formBar = (title, saveAction, saveLabel = "Salvar") => `<div class="page-top between narrow" style="padding-bottom:6px"><button class="link" data-a="back" style="color:var(--mut)">Cancelar</button><b style="font-size:16px">${esc(title)}</b><button class="link" data-a="${saveAction}">${esc(saveLabel)}</button></div>`;
+const formBar = (title, saveAction, saveLabel = "Salvar") => `<div class="page-top between narrow" style="padding-bottom:6px"><button class="link" data-a="back" style="color:var(--mut)">Cancelar</button><h1 style="font-size:16px;font-weight:700">${esc(title)}</h1><button class="link" data-a="${saveAction}">${esc(saveLabel)}</button></div>`;
 
 /* ---------- login ---------- */
 function loginView() {
@@ -311,19 +314,24 @@ function proximos(max = 8) {
 }
 const mosaico = () => `<div class="mosaico">${projetos().map(p => { const R = roupaDe(p), L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" style="${bloco(p.cor)}"><b class="disp"${p.nome.length > 13 ? ` style="font-size:22px"` : ""}>${esc(p.nome)}</b><span>${c.Lido} de ${plural(L.length, "lido", "lidos")}</span>${menina(R[0])}</button>`; }).join("")}</div>`;
 function inicio() {
-  const L = all().filter(b => stOf(b) === "Lendo").sort((a, b) => String((S.est[b.id] || {}).ini || "").localeCompare(String((S.est[a.id] || {}).ini || ""))), b = L.find(x => x.id === V.lendo) || L[0], X = proximos();
+  const L = dosProjetos().filter(b => stOf(b) === "Lendo").sort((a, b) => String((S.est[b.id] || {}).ini || "").localeCompare(String((S.est[a.id] || {}).ini || ""))), b = L.find(x => x.id === V.lendo) || L[0], X = proximos();
   let topo;
   if (b) { const pr = progOf(b);
     topo = `<div class="palco" style="${bloco("#6D3DF2")};--roupa:#FFB81C"><h1 class="disp" style="color:#CFB8FF">Lendo agora</h1>${retrato("base-lente", lentes(b))}</div>
-    <div class="fala" style="${bloco("#FFB81C")}"><h2 class="disp">${esc(b.ti)}</h2><p>${esc(b.au)}</p>
+    <div class="fala" style="${bloco("#FFB81C")}"><h2 class="disp"><button data-a="livro" data-id="${esc(b.id)}">${esc(b.ti)}</button></h2><p>${esc(b.au)}${(S.est[b.id] || {}).ini ? `, desde ${esc(fmtD(S.est[b.id].ini))}` : ""}</p>
     ${pr && pr.pct != null ? `<div><span class="bar"><i style="width:${pr.pct}%;background:#1F0B3D"></i></span><p class="small" style="margin:6px 0 0">${esc(progTxt(pr))}</p></div>` : ""}
     <div class="grid2"><button class="btn ink" data-a="marcapag" data-id="${esc(b.id)}">Marcar página</button><button class="btn alvo" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div>
     ${L.length > 1 ? `<div><p class="small" style="margin:6px 0 8px;font-weight:700">Também lendo</p><div class="rola">${L.filter(x => x !== b).map(x => capaBt(x, 64, "lendover", "#FFB81C").replace(/<span class="selo">.*?<\/span>/, "")).join("")}</div></div>` : ""}</div>`;
   } else topo = `<div class="palco" style="${bloco("#6D3DF2")};--roupa:#FFB81C"><h1 class="disp" style="color:#CFB8FF">Pinakes</h1>${retrato("base")}</div>
     <div class="fala" style="${bloco("#FFB81C")}"><h2 class="disp">Nada em leitura</h2><p>Escolha um livro e marque “Lendo”.</p><button class="btn ink" data-a="go" data-r="fisica">Escolher na estante</button></div>`;
+  const pf = perfil(), la = lidosAno(), meta = +pf.meta || 0, tudo = contar(dosProjetos());
+  const num = (n, t, r) => `<${r ? `button data-a="go" data-r="${r}"` : "div"}><b class="disp">${n}</b><span>${t}</span></${r ? "button" : "div"}>`;
+  const ano = `<section class="faixa ano"><div class="faixa-h"><h2 class="disp">${esc(pf.nome.split(" ")[0] || "Seu ano")} em ${ANO}</h2><button class="iconbtn" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}">${svg(escuro() ? UI.sol : UI.moon)}</button></div>
+  <div class="nums">${num(la.length, "lidos no ano")}${num(L.length, "lendo agora")}${num(tudo.Tem, "na estante", "fisica")}${num(quero().length, "quero ler", "compras")}</div>
+  ${meta ? `<div><span class="bar"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:#FFB81C"></i></span><p style="margin:6px 0 0">${la.length} de ${meta} da meta</p></div>` : `<button class="link" style="align-self:flex-start" data-a="go" data-r="perfil-editar">Definir meta do ano</button>`}</section>`;
   return `${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}<section class="abre">${topo}</section>
-  ${X.length ? `<section class="faixa" style="${bloco("#FF9CCB")}"><div class="faixa-h"><h2 class="disp">Próximos</h2></div><div class="rola">${X.map(({ t, nx }) => `<div class="prox">${capaBt(nx, 150, "livro", "#FF9CCB")}<button data-a="trilha" data-id="${esc(t.id)}">Trilha: ${esc(t.nome)}</button></div>`).join("")}</div></section>` : ""}
-  <section aria-label="Projetos">${mosaico()}</section>`;
+  ${X.length ? `<section class="faixa" style="${bloco("#FF9CCB")}"><div class="faixa-h"><h2 class="disp">Próximos</h2></div><div class="rola">${X.map(({ t, nx, lid, n }) => `<div class="prox">${capaBt(nx, 150, "livro", "#FF9CCB")}<button data-a="trilha" data-id="${esc(t.id)}">Trilha: ${esc(t.nome)}${lid ? ` (${lid} de ${n})` : ""}</button></div>`).join("")}</div></section>` : ""}
+  <section aria-label="Projetos">${mosaico()}</section>${ano}<div class="dentro" style="padding-top:8px;padding-bottom:30px">${inicioCursos()}</div>`;
 }
 function projetosView() {
   return `<div class="dentro">${top("Projetos", { right: `<button class="btn ink" data-a="go" data-r="projeto-novo">Novo projeto</button>` })}
@@ -352,9 +360,9 @@ function projetoView(pid) {
   }
   const R = roupaDe(p), abas = [["cat", p.org === "autor" ? "Autoria" : p.org === "nenhum" ? "Livros" : (p.catLabel || "Categorias")], ["tri", "Trilhas"], ["todos", "Todos"]].filter(x => !(p.org === "nenhum" && x[0] === "todos"));
   const FX = ["#6D3DF2", "#FF4B2B", "#FFB81C", "#1A7A62", "#FF9CCB", "#1F0B3D"].filter(c => c !== R[2]);
-  const faixas = tab === "cat" && base.length ? ordemCats(p, [...grupos]).map(([k, it], i) => { const lid = it.filter(b => stOf(b) === "Lido").length; return `<section class="faixa" style="${bloco(FX[i % FX.length])}"><div class="faixa-h"><h2 class="disp">${esc(k)}</h2><button data-a="lista" data-p="${esc(pid)}" data-c="${esc(k)}" data-t="${esc(tipo)}" aria-label="Ver os ${it.length} de ${esc(k)}">Ver ${it.length}</button></div>${lid ? `<p>${lid} de ${plural(it.length, "lido", "lidos")}</p>` : ""}<div class="rola">${it.slice(0, 14).map(b => capaBt(b, 122, "livro", FX[i % FX.length])).join("")}</div></section>`; }).join("") : "";
+  const faixas = tab === "cat" && base.length ? ordemCats(p, [...grupos]).map(([k, it], i) => { const cc = contar(it); return `<section class="faixa" style="${bloco(FX[i % FX.length])}"><div class="faixa-h"><h2 class="disp">${esc(k)}</h2><button data-a="lista" data-p="${esc(pid)}" data-c="${esc(k)}" data-t="${esc(tipo)}" aria-label="Ver os ${it.length} de ${esc(k)}">Ver ${it.length}</button></div><p>${[`${cc.Lido} de ${plural(it.length, "lido", "lidos")}`, cc.Lendo && cc.Lendo + " lendo", cc.Tem && cc.Tem + " na estante"].filter(Boolean).join(", ")}</p><div class="rola">${it.slice(0, 14).map(b => capaBt(b, 122, "livro", FX[i % FX.length])).join("")}</div></section>`; }).join("") : "";
   return `<section class="abre"><div class="palco" style="${bloco(p.cor)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="go" data-r="projeto-editar" data-id="${esc(pid)}">Editar</button></div><h1 class="disp baixo"${p.nome.length > 13 ? ` style="font-size:44px"` : ""}>${esc(p.nome)}</h1>${retrato(R[0])}</div>
-  <div class="fala" style="${bloco(R[2])}"><p class="forte">${plural(L.length, "livro", "livros")}${p.sub ? ". " + esc(p.sub) : ""}</p><p>${plural(c.Lido, "lido", "lidos")}, ${c.Lendo} lendo, ${c.Tem} na estante</p>
+  <div class="fala" style="${bloco(R[2])}"><p class="forte">${plural(L.length, "livro", "livros")}${p.sub ? ". " + esc(p.sub) : ""}</p><p>${plural(c.Lido, "lido", "lidos")}, ${c.Lendo} lendo, ${c.Tem} na estante, ${plural(T.length, "trilha", "trilhas")}</p>
   <div class="chips">${abas.map(([k, n]) => `<button class="chip" data-a="ptab" data-p="${esc(pid)}" data-v="${k}" aria-pressed="${tab === k}">${esc(n)}</button>`).join("")}</div></div></section>
   ${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}${body ? `<div class="dentro" style="padding-top:4px;padding-bottom:22px">${body}</div>` : ""}${faixas}`;
 }
@@ -378,7 +386,7 @@ function listaView(pid, catName, tipo) {
   <div class="chips" style="margin-top:12px"><span class="pill" style="background:var(--card);border:1px solid var(--line);color:var(--ink)">${plural(total, "livro", "livros")}</span><span class="pill Lido">${c.Lido} lido${c.Lido === 1 ? "" : "s"}</span><span class="pill Lendo">${c.Lendo} lendo</span><span class="pill">${c.Tem} na estante</span></div>
   <label class="search" style="margin-top:14px">${svg(UI.buscar)}<span class="sr">Buscar nesta lista</span><input id="lq" type="search" data-k="${esc(key)}" value="${esc(V.q[key] || "")}" placeholder="Buscar título, autor ou edição" autocomplete="off"></label>
   <div class="chips" style="margin-top:10px">${[["", "Todos"], ["Quero", "Quero"], ["Tenho", "Tenho"], ["Lendo", "Lendo"], ["Lido", "Lido"], ["-", "Sem status"]].map(([k, n]) => `<button class="chip" data-a="st" data-v="${k}" aria-pressed="${V.st === k}">${n}</button>`).join("")}</div>
-  <div class="between" style="margin-top:10px"><span class="muted small" style="font-weight:700">${plural(L.length, "resultado", "resultados")}</span><label class="small" style="font-weight:700;color:var(--acc)"><span class="sr">Ordenar</span><select id="sortf" style="border:0;background:none;color:inherit;font-weight:700;min-height:40px"><option value="ord"${V.sort === "ord" ? " selected" : ""}>Ordem do catálogo</option><option value="ti"${V.sort === "ti" ? " selected" : ""}>Título A–Z</option><option value="pr"${V.sort === "pr" ? " selected" : ""}>Prioridade</option><option value="fim"${V.sort === "fim" ? " selected" : ""}>Lidos por último</option></select></label></div>
+  <div class="between" style="margin-top:10px"><span class="muted small" style="font-weight:700">${plural(L.length, "resultado", "resultados")}</span><label class="small" style="font-weight:700;color:var(--acc)"><span class="sr">Ordenar</span><select id="sortf" style="border:0;background:none;color:inherit;font-weight:700;font-size:16px;min-height:44px"><option value="ord"${V.sort === "ord" ? " selected" : ""}>Ordem do catálogo</option><option value="ti"${V.sort === "ti" ? " selected" : ""}>Título A–Z</option><option value="pr"${V.sort === "pr" ? " selected" : ""}>Prioridade</option><option value="fim"${V.sort === "fim" ? " selected" : ""}>Lidos por último</option></select></label></div>
   <div id="lres">${listResults(groups)}</div>`;
 }
 const listResults = groups => [...groups].map(([k, it]) => `${k ? `<p class="grp">${esc(k)}</p>` : ""}<div class="card list" style="margin-top:6px">${it.map(bookRow).join("")}</div>`).join("") || `<div class="card empty" style="margin-top:12px"><b class="disp">Nada encontrado</b><span class="muted">Mude os filtros ou a busca.</span></div>`;
@@ -496,8 +504,16 @@ function buscaRes() {
     + (L.length ? `<div class="sec"><p class="kicker muted">Livros · ${L.length}</p><div class="card list">${L.slice(0, 60).map(bookRow).join("")}</div></div>` : "");
 }
 
-const quero = () => all().filter(b => stOf(b) === "Quero");
+const quero = () => dosProjetos().filter(b => stOf(b) === "Quero");
 
+function semProjetoView() {
+  const L = all().filter(b => !emProjeto(b)).sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
+  return `${top("Sem projeto", { back: 1, backLabel: "Estante física", size: 36, sub: L.length ? "Estes livros não aparecem no Início nem na Estante. Abra um livro e toque em Editar para colocar em um projeto." : "" })}<div class="narrow">${L.length ? `<div class="card list" style="margin-top:14px">${L.map(bookRow).join("")}</div>` : `<div class="card empty" style="margin-top:14px"><b class="disp">Nenhum livro sem projeto</b></div>`}</div>`;
+}
+function comprasView() {
+  const L = quero().sort((a, b) => a.ti.localeCompare(b.ti, "pt"));
+  return `${top("Quero ler", { back: 1, size: 36, sub: plural(L.length, "livro marcado", "livros marcados") + " como “Quero”." })}<div class="narrow">${L.length ? `<div class="card list" style="margin-top:14px">${L.map(bookRow).join("")}</div>` : `<div class="card empty" style="margin-top:14px"><b class="disp">Nenhum livro ainda</b><span class="muted">Marque “Quero” na ficha de um livro.</span></div>`}</div>`;
+}
 function adicionarView() {
   const d = ADD, P = projetos();
   if (d.proj === undefined) d.proj = V.route[1] || (P[0] && P[0].id) || "";
@@ -604,7 +620,7 @@ function lvMostra() {
   <div class="row" style="gap:16px;align-items:flex-start">${lvPrevia()}<div style="display:flex;flex-direction:column;gap:8px;min-width:0">
     <button class="btn ghost" data-a="lvimg">Enviar imagem</button>
     <span class="small muted" style="font-weight:700">Ou uma cor</span>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${CORES.map(c => `<button data-a="lvcor" data-v="${c}" aria-label="Cor ${c}" aria-pressed="${LV.capaCor === c}" style="width:34px;height:34px;border-radius:50%;background:${c};cursor:pointer;border:3px solid ${LV.capaCor === c ? "var(--ink)" : "transparent"}"></button>`).join("")}<input type="color" id="lv-cor" aria-label="Outra cor" value="${esc(LV.capaCor || "#6D3DF2")}" style="width:40px;height:34px;border:0;background:none;padding:0;cursor:pointer"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${CORES.map(c => `<button data-a="lvcor" data-v="${c}" aria-label="Cor ${c}" aria-pressed="${LV.capaCor === c}" style="width:44px;height:44px;border-radius:50%;background:${c};cursor:pointer;border:3px solid ${LV.capaCor === c ? "var(--ink)" : "transparent"}"></button>`).join("")}<input type="color" id="lv-cor" aria-label="Outra cor" value="${esc(LV.capaCor || "#6D3DF2")}" style="width:44px;height:44px;border:0;background:none;padding:0;cursor:pointer"></div>
   </div></div>
   <label class="field">Título<input type="text" id="lv-ti" maxlength="200" value="${esc(LV.ti)}"></label>
   <label class="field">Autoria<input type="text" id="lv-au" maxlength="200" value="${esc(LV.au)}"></label>
@@ -708,7 +724,7 @@ async function lookup(isbn) {
 
 /* ---------- perfil ---------- */
 function perfilView() {
-  const pf = perfil(), P = projetos(), la = lidosAno(), lendo = all().filter(b => stOf(b) === "Lendo").length;
+  const pf = perfil(), P = projetos(), la = lidosAno(), lendo = dosProjetos().filter(b => stOf(b) === "Lendo").length;
   const porP = P.map(p => ({ p, n: la.filter(b => projsOf(b).includes(p.id)).length })), fora = la.filter(b => !projsOf(b).length).length;
   const max = Math.max(1, ...porP.map(x => x.n), fora);
   const ult = all().filter(b => stOf(b) === "Lido" && (S.est[b.id] || {}).fim).sort((a, b) => S.est[b.id].fim.localeCompare(S.est[a.id].fim))[0];
@@ -726,12 +742,12 @@ function perfilView() {
     <div class="pact"><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="perfil-editar">Editar perfil</button><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="config">${svg(UI.gear, "i")} Configurações</button></div>
     <div class="pinfo"><h1 class="disp" style="font-size:32px">${esc(pf.nome)}</h1>${pf.usuario ? `<p class="muted" style="margin:4px 0 0">${esc(pf.usuario)}</p>` : ""}${pf.bio ? `<p style="margin:8px 0 0;max-width:560px">${esc(pf.bio)}</p>` : ""}</div></div>
   ${syncMsg ? offline() : ""}
-  <div class="card pstats">${stat(la.length, `lidos em ${ANO}${meta && pf.mostrarMeta ? ` · meta ${meta}` : ""}`)}${stat(P.length, "projetos ativos")}${stat(lendo, "lendo agora", "var(--acc)")}${stat(quero().length, "na lista de compras")}</div>
+  <div class="card pstats">${stat(la.length, `lidos em ${ANO}${meta && pf.mostrarMeta ? ` · meta ${meta}` : ""}`)}${stat(P.length, "projetos ativos")}${stat(lendo, "lendo agora", "var(--acc)")}${stat(quero().length, "quero ler")}</div>
   ${meta && pf.mostrarMeta ? `<div style="margin-top:10px"><span class="bar" style="height:10px"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:var(--lime)"></i></span><p class="small muted" style="margin:6px 0 0">${la.length} de ${meta} livros da meta de ${ANO}</p></div>` : ""}
   <div class="wide2 pwide"><div class="sec"><div class="sec-h"><h2>Projetos ativos</h2></div><div class="pgrid">${P.map(p => { const L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" class="card" style="overflow:hidden;padding:0;text-align:left;color:var(--ink);display:flex;flex-direction:column"><span style="height:92px;width:100%;background:${esc(p.cor)};display:flex;align-items:center;justify-content:center"><span class="picon" style="--c:transparent;--cf:${tinta(p.cor)};width:64px;height:64px">${psvg(p.icone)}</span></span><span style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;width:100%"><b class="disp" style="font-size:clamp(15px,1.2vw,18px);font-weight:700;overflow-wrap:anywhere">${esc(p.nome)}</b><span class="bar" style="height:6px"><i style="width:${L.length ? c.Lido / L.length * 100 : 0}%;background:${esc(p.cor)}"></i></span><span class="small muted">${c.Lido} de ${L.length} lido${L.length === 1 ? "" : "s"}</span></span></button>`; }).join("")}</div></div>
   <div class="sec"><div class="sec-h"><h2>Lidos em ${ANO} por projeto</h2></div><div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">${porP.map(({ p, n }) => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center"><span class="small" style="font-weight:700">${esc(p.nome)}</span><span class="bar" style="height:12px"><i style="width:${n / max * 100}%;background:${esc(p.cor)}"></i></span><b style="text-align:right">${n}</b></div>`).join("")}${fora ? `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center"><span class="small" style="font-weight:700">Sem projeto</span><span class="bar" style="height:12px"><i style="width:${fora / max * 100}%;background:var(--mut)"></i></span><b style="text-align:right">${fora}</b></div>` : ""}</div></div></div>
   <div class="wide2 pst"><div class="sec"><div class="sec-h"><h2>Lidos por mês em ${ANO}</h2></div>${grafMes}</div><div class="sec"><div class="sec-h"><h2>Na estante, sem ler</h2><button class="link" data-a="go" data-r="fisica">Ver estante física</button></div>${estante}</div></div>
-  ${ult || em ? `<div class="sec"><div class="sec-h"><h2>Marcos</h2></div><div class="grid2 lg">${ult ? `<button class="dark" data-a="livro" data-id="${esc(ult.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;border:0"><span class="small" style="font-weight:700;color:var(--lime)">${esc(fmtD(S.est[ult.id].fim))}</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(ult.ti)}</span><span class="small" style="opacity:.75">Última leitura concluída</span></button>` : ""}${em ? `<button class="card" data-a="trilha" data-id="${esc(em.t.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--acc)">Trilha em andamento</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(em.t.nome)}</span><span class="small muted">${em.lid} de ${em.it.length} lidos</span></button>` : ""}<button class="card" data-a="go" data-r="compras" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--pink)">Compras</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${quero().length} na lista</span><span class="small muted">Agrupados por editora</span></button></div></div>` : ""}`;
+  ${ult || em ? `<div class="sec"><div class="sec-h"><h2>Marcos</h2></div><div class="grid2 lg">${ult ? `<button class="dark" data-a="livro" data-id="${esc(ult.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;border:0"><span class="small" style="font-weight:700;color:var(--lime)">${esc(fmtD(S.est[ult.id].fim))}</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(ult.ti)}</span><span class="small" style="opacity:.75">Última leitura concluída</span></button>` : ""}${em ? `<button class="card" data-a="trilha" data-id="${esc(em.t.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--acc)">Trilha em andamento</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(em.t.nome)}</span><span class="small muted">${em.lid} de ${em.it.length} lidos</span></button>` : ""}<button class="card" data-a="go" data-r="compras" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--pink)">Compras</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${quero().length} na lista</span><span class="small muted">Livros marcados como “Quero”</span></button></div></div>` : ""}`;
 }
 function perfilEditar() {
   const pf = perfil(), D = V.draftPf || (V.draftPf = { ...pf });
@@ -815,7 +831,7 @@ function configView() {
   <div class="sec"><p class="kicker muted">Aparência</p><div class="seg">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([k, n]) => `<button data-a="tema" data-v="${k}" aria-pressed="${PREF.tema === k}">${n}</button>`).join("")}</div></div>
   <div class="sec"><p class="kicker muted">Livros</p><div class="card" style="padding:2px 16px">${row("capas", UI.img, "Capas automáticas", "Pelo ISBN da sua edição ou pelo título", `<span class="toggle" role="switch" aria-checked="${PREF.capas}"></span>`)}${row("go\" data-r=\"marcar-tenho", UI.check, "Marcar lidos como “Tenho”", (() => { const k = lidosSemTenho().length; return k ? plural(k, "livro lido ainda sem “Tenho”", "livros lidos ainda sem “Tenho”") : "Todos os lidos já estão marcados"; })())}</div></div>
   <div class="sec"><p class="kicker muted">Seus dados</p><div class="card" style="padding:2px 16px">${row("go\" data-r=\"apagados", UI.trash, "Apagados", (n => n ? plural(n, "item para restaurar", "itens para restaurar") : "Nada apagado")(APAGADOS.reduce((n, g) => n + g.lista().length, 0)))}${row("export", UI.down, "Baixar backup", "Arquivo .json com tudo")}${row("import", UI.up, "Importar backup", "Aceita o .json deste app")}${row("csv", UI.copy, "Copiar tudo (CSV)", "Para colar numa planilha")}</div></div>
-  <div class="sec"><p class="kicker muted">Aparelho</p><div class="card" style="padding:2px 16px"><button class="setrow" data-a="logout" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.out)}</span><span class="t"><b>Sair deste aparelho</b><span>Apaga a sessão, o cache e as mudanças não enviadas daqui</span></span></button><button class="setrow" data-a="sairtodos" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.lock)}</span><span class="t"><b>Sair de todos os aparelhos</b><span>Encerra a sessão no celular e no computador. Vai pedir a senha de novo.</span></span></button></div></div>
+  <div class="sec"><p class="kicker muted">Aparelho</p><div class="card" style="padding:2px 16px"><button class="setrow" data-a="logout" style="color:var(--perigo)"><span class="ic" style="color:var(--perigo)">${svg(UI.out)}</span><span class="t"><b>Sair deste aparelho</b><span>Apaga a sessão, o cache e as mudanças não enviadas daqui</span></span></button><button class="setrow" data-a="sairtodos" style="color:var(--perigo)"><span class="ic" style="color:var(--perigo)">${svg(UI.lock)}</span><span class="t"><b>Sair de todos os aparelhos</b><span>Encerra a sessão no celular e no computador. Vai pedir a senha de novo.</span></span></button></div></div>
   <p class="small muted" style="text-align:center;margin-top:20px">Pinakes · versão 3.0</p><input type="file" id="imp" accept=".json,application/json" hidden></div>`;
 }
 
@@ -1069,24 +1085,25 @@ function estanteView() {
 }
 /* ---------- estante física ---------- */
 /* Mostra todo livro marcado como "Tenho" (campo tem), de frente, em prateleiras. Não cria coleção nova no banco. */
-V.fis = { q: "", f: "todos", sel: "" };
+V.fis = { q: "", f: "todos", g: "projeto", sel: "" };
 const naEstante = () => all().filter(temOf).sort((a, b) => ((S.est[a.id] || {}).temEm || 0) - ((S.est[b.id] || {}).temEm || 0) || a.ti.localeCompare(b.ti, "pt"));
 const capaEst = (b, w = 98) => cover(b, w, Math.round(w * 1.5));
 function fisicaView() {
-  const F = V.fis, L = naEstante(), nq = norm(F.q).trim(), falta = L.filter(b => stOf(b) !== "Lido").length;
+  const F = V.fis, E = naEstante(), L = E.filter(emProjeto), fora = E.filter(b => !emProjeto(b)), nq = norm(F.q).trim(), falta = L.filter(b => stOf(b) !== "Lido").length;
   const acha = b => { const x = norm([b.ti, b.au, b.ed, (S.est[b.id] || {}).edicao, (S.est[b.id] || {}).isbn, b.isbn].join(" ")); return nq.split(/\s+/).every(w => x.includes(w)); };
-  const M = nq ? L.filter(acha) : L.filter(b => F.f === "todos" || (stOf(b) === "Lido") === (F.f === "lidos"));
+  const M = nq ? E.filter(acha) : L.filter(b => F.f === "todos" || (stOf(b) === "Lido") === (F.f === "lidos"));
   const resp = nq ? `<div class="resp ${M.length ? "sim" : "nao"}" role="status"><i>${svg(M.length ? UI.check : UI.x, "i")}</i><span><b>${M.length ? "Sim, você tem" : "Não, você não tem"}</b><span>${M.length ? plural(M.length, "livro", "livros") + " na estante" : `“${esc(F.q.trim())}” não está na estante`}</span></span></div>${M.length ? "" : `<button class="btn wide" style="margin-top:12px" data-a="colocar" data-q="${esc(F.q.trim())}">Colocar na estante</button>`}` : "";
   const abas = [["todos", "Todos"], ["nao", "Não lidos"], ["lidos", "Lidos"]], ult = x => projsOf(x).filter(proj).slice(-1)[0];
-  const grupos = projetos().map(p => [p.nome, p.cor, roupaDe(p)[0], M.filter(b => ult(b) === p.id)]).concat([["Sem projeto", "#CFB8FF", "base", M.filter(b => !ult(b))]]).filter(x => x[3].length);
-  const corpo = grupos.map(([n, c, m, it]) => `<section class="faixa estante" style="${bloco(c)}"><div class="faixa-h"><h2 class="disp">${esc(n)}</h2><span>${plural(it.length, "livro", "livros")}</span></div><div class="rola">${it.map(b => capaBt(b, 122, "fissel", c)).join("")}</div>${menina(m)}</section>`).join("") || (nq ? "" : `<p class="dentro muted">${L.length ? "Nenhum livro neste filtro." : "Passe o código de barras do primeiro livro e a estante começa a encher."}</p>`);
+  const grupos = projetos().map(p => [p.nome, p.cor, roupaDe(p)[0], M.filter(b => ult(b) === p.id)]).concat([["Sem projeto", "#CFB8FF", "base", nq ? M.filter(b => !ult(b)) : []]]).filter(x => x[3].length);
+  const vaga = `<button class="vaga" data-a="colocar">${svg(UI.add, "i")}Colocar livro</button>`;
+  const corpo = F.g === "junto" && M.length ? `<div class="dentro junto">${M.map(b => capaBt(b, 104, "fissel")).join("")}${!nq && F.f === "todos" ? vaga : ""}</div>` : grupos.map(([n, c, m, it]) => `<section class="faixa estante" style="${bloco(c)}"><div class="faixa-h"><h2 class="disp">${esc(n)}</h2><span>${plural(it.length, "livro", "livros")}</span></div><div class="rola">${it.map(b => capaBt(b, 122, "fissel", c)).join("")}</div>${menina(m)}</section>`).join("") || (nq ? "" : `<p class="dentro muted">${L.length ? "Nenhum livro neste filtro." : "Passe o código de barras do primeiro livro e a estante começa a encher."}</p>`);
   const b = F.sel && byId(F.sel), ed = b && ((S.est[b.id] || {}).edicao || (String(b.id).startsWith("X") ? b.ed : ""));
   const folha = b ? `<div class="sheet-ov" data-a="fisfecha"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(b.ti)}"><div class="row" style="gap:18px;align-items:flex-end">${capaEst(b)}<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b class="disp" style="font-size:25px;line-height:1.05;overflow-wrap:anywhere">${esc(b.ti)}</b><span class="muted">${esc(b.au)}</span>${ed ? `<span class="muted small">${esc(ed)}</span>` : ""}<b class="small">${esc(projsOf(b).map(proj).filter(Boolean).map(p => p.nome).join(", ") || "Sem projeto")}</b></span></div>
     <button class="btn wide" data-a="livro" data-id="${esc(b.id)}">Abrir ficha do livro</button><button class="btn ghost wide" data-a="fistira" data-id="${esc(b.id)}">Não tenho mais este livro</button><button class="link" style="color:var(--mut)" data-a="fisfecha">Fechar</button></div></div>` : "";
   return `<div class="dentro">${top("Estante física", { sub: L.length ? `${plural(L.length, "livro", "livros")} dos seus projetos em casa, ${falta} ainda sem ler.` : "Nenhum livro marcado como “Tenho” ainda." })}
   <div class="fisbar"><label class="search">${svg(UI.buscar)}<span class="sr">Buscar nos livros que tenho</span><input id="fq" type="search" maxlength="120" value="${esc(F.q)}" placeholder="Já tenho este livro?" autocomplete="off"></label>
-  ${nq ? "" : `<div class="seg">${abas.map(([k, n]) => `<button data-a="fisf" data-v="${k}" aria-pressed="${F.f === k}">${n}</button>`).join("")}</div>`}</div>${resp}</div>
-  ${corpo}<div class="dentro" style="padding-top:18px;padding-bottom:18px"><button class="btn ink wide" data-a="colocar">Colocar livro na estante</button></div>${folha}`;
+  ${nq ? "" : `<div class="seg">${abas.map(([k, n]) => `<button data-a="fisf" data-v="${k}" aria-pressed="${F.f === k}">${n}</button>`).join("")}</div>`}<div class="chips">${[["projeto", "Por projeto"], ["junto", "Tudo junto"]].map(([k, n]) => `<button class="chip" data-a="fisg" data-v="${k}" aria-pressed="${F.g === k}">${n}</button>`).join("")}</div></div>${resp}</div>
+  ${corpo}<div class="dentro" style="padding-top:18px;padding-bottom:18px"><button class="btn ink wide" data-a="colocar">Colocar livro na estante</button>${fora.length && !nq ? `<button class="link" style="display:block;margin:10px auto 0" data-a="go" data-r="sem-projeto">${plural(fora.length, "livro sem projeto", "livros sem projeto")}</button>` : ""}</div>${folha}`;
 }
 function fechaLivro() { const id = V.fis.sel; V.fis.sel = ""; render(); const b = [...document.querySelectorAll('[data-a="fissel"]')].find(x => x.dataset.id === id); if (b) b.focus(); }
 function tiraDaEstante(b) { const e = S.est[b.id] || {}, p = { tem: false }; if (stOf(b) === "Tenho") p.status = ""; setEst(b.id, Object.assign({}, e, p)); }
@@ -1223,7 +1240,7 @@ function render() {
   if (r === "colocar" && $("#col-res")) { $("#col-res").innerHTML = colocarRes(); return; } // não refaz a tela: a câmera continua aberta
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const html = r === "projeto" ? projetoView(a) : r === "lista" ? listaView(a, b, c || "") : r === "livro" ? livroView(a) : r === "trilha" ? trilhaView(a) : r === "trilha-editar" ? trilhaEditor()
-    : r === "projetos" ? projetosView() : r === "buscar" ? buscarView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
+    : r === "projetos" ? projetosView() : r === "compras" ? comprasView() : r === "sem-projeto" ? semProjetoView() : r === "buscar" ? buscarView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
     : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "fisica" ? fisicaView() : r === "colocar" ? colocarView() : r === "marcar-tenho" ? marcarTenhoView() : r === "apagados" ? apagadosView() : r === "cursos" ? cursosView() : r === "curso" ? cursoView(a) : r === "curso-editar" ? cursoForm(a) : r === "curso-livros" ? cursoLivros(a) : r === "cnota" ? cnotaForm(a, b, c) : r === "mural" ? muralView() : r === "diploma" ? diplomaView(a) : r === "diploma-editar" ? diplomaForm(a, b) : inicio();
   document.body.classList.toggle("nomural", r === "mural");
   document.body.classList.toggle("cheia", ["inicio", "projetos", "projeto", "livro", "fisica"].includes(r) || html.startsWith(`<section class="abre"`));
@@ -1250,6 +1267,7 @@ document.addEventListener("click", async e => {
     case "back": return back();
     // estante física
     case "fisf": V.fis.f = d.v; return render();
+    case "fisg": V.fis.g = d.v; return render();
     case "fissel": V.fis.sel = d.id; render(); { const f = $(".sheet button"); if (f) f.focus(); } return;
     case "fisfecha": { if (e.target !== t && t.classList.contains("sheet-ov")) return; return fechaLivro(); }
     case "fistira": { const b0 = byId(d.id); V.fis.sel = ""; if (b0) tiraDaEstante(b0); return toast("Tirado da estante"); }
