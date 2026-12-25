@@ -461,10 +461,6 @@ body.cheia .aviso{padding:0 20px 14px;background:var(--bg)}
 .retrato{position:relative;width:min(100%,400px);margin:0 auto;container-type:inline-size;flex:none}
 .menina{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
 .retrato > *{z-index:1}.retrato .menina{position:relative;width:130%;max-width:none;margin-left:-15%}
-.lente{position:absolute;width:18.25%;aspect-ratio:1;top:calc(100cqw*.549);border-radius:50%;overflow:hidden}
-.lente.e{left:29.875%}.lente.d{left:53.875%}
-.lente svg{position:absolute;inset:0;width:100%;height:100%}
-.lente img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
 .fala{padding:12px 20px 28px;display:flex;flex-direction:column;gap:14px}
 .fala h1,.fala h2{font-size:36px;overflow-wrap:anywhere;text-wrap:balance}
 .fala p{margin:0;font-size:17px}.fala p.small{font-size:14px}.fala h2 + p{margin-top:-4px}
@@ -555,3 +551,17 @@ body.cheia .fisbar{padding-bottom:20px}
 @media (min-width:960px) and (max-height:820px){.side nav button,.side .plist button{min-height:40px}.side .plist{flex:1 1 80px}}
 .toggle::before{content:"";position:absolute;inset:-8px 0}
 .avcam{width:44px;height:44px;border-radius:22px}
+
+/* ---------- lendo agora: segura o livro ---------- */
+.btn.vazado{background:none;border:2px solid currentColor;color:inherit}
+.fala .bar{border-color:currentColor;background:none}
+.fala[style*="#1F0B3D;"] .btn.ink,:root[data-theme=dark] .fala[style*="#1F0B3D;"] .btn.ink{background:#FFB81C;color:#1F0B3D}
+button.namao{border:0;padding:0;background:none;color:inherit;border-radius:4px}
+.agora .palco{padding-top:calc(84px + env(safe-area-inset-top,0px))}
+.agora .retrato{width:min(77%,400px)}
+.agora .namao{width:124px;margin-left:-62px}
+.agora .mao{width:48px;height:62px;top:92px}.agora .mao.e{left:-32px}.agora .mao.d{right:-32px}
+.agora .fala{padding-top:calc(186px - 77vw*.355 + 16px)}
+.agora .fala h2 button{display:inline;min-height:0}
+@media (min-width:520px){.agora .fala{padding-top:76px}}
+@media (min-width:960px){.agora .palco{padding-top:130px}.agora .retrato{width:min(77%,440px)}.agora .namao{width:154px;margin-left:-77px}.agora .namao .cover{width:154px!important;height:231px!important}.agora .mao{width:54px;height:70px;top:120px}.agora .fala{padding-top:48px}}
