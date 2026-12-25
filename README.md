@@ -8,6 +8,8 @@ Feito para o celular primeiro, com layout próprio para o computador (menu later
 ```
 ├── index.html            ← casca da página (sem script embutido)
 ├── app.css               ← visual: cores, modo escuro, celular e computador
+├── img/                  ← a menina de óculos (uma roupa por projeto) e o logo, em SVG
+├── fonts/                ← fontes Boldonse (títulos) e Instrument Sans, com as licenças
 ├── app.js                ← o app inteiro (telas, navegação, busca de capas)
 ├── catalog.json          ← catálogo fixo da Antiguidade: livros e trilhas
 ├── projetos.json         ← os projetos fixos e os livros que aparecem em mais de um projeto
