@@ -204,10 +204,10 @@ const MOT = [
   ['M22 6Q8 50 26 78Q50 104 74 78Q92 50 78 6L66 10Q76 48 62 66Q50 76 38 66Q24 48 34 10Z', 'M44 20H47V74H44ZM53 20H56V74H53ZM24 18H76V26H24Z']
 ];
 const hashId = id => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; h ^= h >>> 15; return Math.imul(h, 2654435761) >>> 0; };
-/* evita: cor do fundo da tela, para a capa não sumir nele. */
-const arteDe = (id, cor, evita) => { const h = hashId(id), k0 = h % PAL.length, [bg, fg, m1, m2] = PAL[PAL[k0][0] === evita ? (k0 + 3) % PAL.length : k0], [d1, d2] = MOT[(h >>> 8) % MOT.length];
+/* evita: cores em volta da capa (fundo e roupa), para ela não sumir. */
+const arteDe = (id, cor, evita) => { const h = hashId(id), k0 = h % PAL.length, k = [0, 3, 6, 2].map(n => (k0 + n) % PAL.length).find(n => ![].concat(evita || []).includes(PAL[n][0])), [bg, fg, m1, m2] = PAL[k], [d1, d2] = MOT[(h >>> 8) % MOT.length];
   if (!cor) return { bg, fg, m1, m2, d1, d2 };
-  const k = ["#FFB81C", "#FF4B2B", "#1F0B3D", "#FFFFFF"].filter(x => x !== String(cor).toUpperCase()); return { bg: cor, fg: tinta(cor), m1: k[0], m2: k[1], d1, d2 }; };
+  const m = ["#FFB81C", "#FF4B2B", "#1F0B3D", "#FFFFFF"].filter(x => x !== String(cor).toUpperCase()); return { bg: cor, fg: tinta(cor), m1: m[0], m2: m[1], d1, d2 }; };
 const desenho = a => `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="${a.d1}" fill="${a.m1}"></path><path d="${a.d2}" fill="${a.m2}"></path></svg>`;
 function arteCapa(id, ti, au, cor, mini, evita) {
   const a = arteDe(id, cor, evita), t = String(ti || "?").split(/\s*[(:;]/)[0] || String(ti), m = Math.max(...t.split(/[\s-]+/).map(x => x.length)), fs = Math.min(t.length > 44 ? 10.5 : t.length > 30 ? 12 : t.length > 20 ? 14 : t.length > 11 ? 17 : 22, 200 / m);
@@ -219,8 +219,6 @@ function cover(b, w, h, evita) {
 }
 /* Capa que é botão, usada nas fileiras. */
 const capaBt = (b, w = 122, acao = "livro", evita = "") => { const s = stOf(b), p = s === "Lido" || s === "Lendo" ? s : ""; return `<button class="capabt" data-a="${acao}" data-id="${esc(b.id)}" aria-label="${esc([b.ti, b.au, p].filter(Boolean).join(", "))}">${cover(b, w, Math.round(w * 1.5), evita)}${p ? `<span class="selo">${p}</span>` : ""}</button>`; };
-/* Lentes dos óculos com a capa do livro. */
-const lentes = b => { const u = capaDe(b), cor = (S.est[b.id] || {}).capaCor, a = arteDe(b.id, cor); return ["e", "d"].map(l => `<span class="lente ${l}" style="background:${esc(a.bg)}">${desenho(a)}${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer">` : ""}</span>`).join(""); };
 const retrato = (qual, dentro = "") => `<div class="retrato">${menina(qual)}${dentro}</div>`;
 const pill = s => s ? `<span class="pill ${esc(s)}">${esc(s)}</span>` : "";
 /* Progresso de leitura: páginas (pag de pags) ou porcentagem direta (pmodo "pct", para e-book e audiolivro). */
@@ -317,11 +315,13 @@ function inicio() {
   const L = dosProjetos().filter(b => stOf(b) === "Lendo").sort((a, b) => String((S.est[b.id] || {}).ini || "").localeCompare(String((S.est[a.id] || {}).ini || ""))), b = L.find(x => x.id === V.lendo) || L[0], X = proximos();
   let topo;
   if (b) { const pr = progOf(b);
-    topo = `<div class="palco" style="${bloco("#6D3DF2")};--roupa:#FFB81C"><h1 class="disp" style="color:#CFB8FF">Lendo agora</h1>${retrato("base-lente", lentes(b))}</div>
-    <div class="fala" style="${bloco("#FFB81C")}"><h2 class="disp"><button data-a="livro" data-id="${esc(b.id)}">${esc(b.ti)}</button></h2><p>${esc(b.au)}${(S.est[b.id] || {}).ini ? `, desde ${esc(fmtD(S.est[b.id].ini))}` : ""}</p>
-    ${pr && pr.pct != null ? `<div><span class="bar"><i style="width:${pr.pct}%;background:#1F0B3D"></i></span><p class="small" style="margin:6px 0 0">${esc(progTxt(pr))}</p></div>` : ""}
-    <div class="grid2"><button class="btn ink" data-a="marcapag" data-id="${esc(b.id)}">Marcar página</button><button class="btn alvo" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div>
-    ${L.length > 1 ? `<div><p class="small" style="margin:6px 0 8px;font-weight:700">Também lendo</p><div class="rola">${L.filter(x => x !== b).map(x => capaBt(x, 64, "lendover", "#FFB81C").replace(/<span class="selo">.*?<\/span>/, "")).join("")}</div></div>` : ""}</div>`;
+    /* a menina segura o livro, com a roupa e o adereço do projeto dele */
+    const p = proj(projsOf(b).find(proj)), R = roupaDe(p), fundo = p ? p.cor : R[1];
+    topo = `<div class="palco segura" style="${bloco(fundo)};--roupa:${R[2]}"><h1 class="disp"${fundo === "#6D3DF2" ? ` style="color:#CFB8FF"` : ""}>Lendo agora</h1>${retrato(R[0], `<button class="namao" data-a="livro" data-id="${esc(b.id)}" aria-label="Abrir ${esc(b.ti)}">${cover(b, 124, 186, [fundo, R[2]])}${MAO("e")}${MAO("d")}</button>`)}</div>
+    <div class="fala" style="${bloco(R[2])}"><h2 class="disp"><button data-a="livro" data-id="${esc(b.id)}">${esc(b.ti)}</button></h2><p>${esc(b.au)}${(S.est[b.id] || {}).ini ? `, desde ${esc(fmtD(S.est[b.id].ini))}` : ""}</p>
+    ${pr && pr.pct != null ? `<div><span class="bar"><i style="width:${pr.pct}%;background:currentColor"></i></span><p class="small" style="margin:6px 0 0">${esc(progTxt(pr))}</p></div>` : ""}
+    <div class="grid2"><button class="btn ink" data-a="marcapag" data-id="${esc(b.id)}">Marcar página</button><button class="btn vazado" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div>
+    ${L.length > 1 ? `<div><p class="small" style="margin:6px 0 8px;font-weight:700">Também lendo</p><div class="rola">${L.filter(x => x !== b).map(x => capaBt(x, 64, "lendover", roupaDe(proj(projsOf(b).find(proj)))[2]).replace(/<span class="selo">.*?<\/span>/, "")).join("")}</div></div>` : ""}</div>`;
   } else topo = `<div class="palco" style="${bloco("#6D3DF2")};--roupa:#FFB81C"><h1 class="disp" style="color:#CFB8FF">Pinakes</h1>${retrato("base")}</div>
     <div class="fala" style="${bloco("#FFB81C")}"><h2 class="disp">Nada em leitura</h2><p>Escolha um livro e marque “Lendo”.</p><button class="btn ink" data-a="go" data-r="fisica">Escolher na estante</button></div>`;
   const pf = perfil(), la = lidosAno(), meta = +pf.meta || 0, tudo = contar(dosProjetos());
@@ -329,7 +329,7 @@ function inicio() {
   const ano = `<section class="faixa ano"><div class="faixa-h"><h2 class="disp">${esc(pf.nome.split(" ")[0] || "Seu ano")} em ${ANO}</h2><button class="iconbtn" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}">${svg(escuro() ? UI.sol : UI.moon)}</button></div>
   <div class="nums">${num(la.length, "lidos no ano")}${num(L.length, "lendo agora")}${num(tudo.Tem, "na estante", "fisica")}${num(quero().length, "quero ler", "compras")}</div>
   ${meta ? `<div><span class="bar"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:#FFB81C"></i></span><p style="margin:6px 0 0">${la.length} de ${meta} da meta</p></div>` : `<button class="link" style="align-self:flex-start" data-a="go" data-r="perfil-editar">Definir meta do ano</button>`}</section>`;
-  return `${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}<section class="abre">${topo}</section>
+  return `${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}<section class="abre${b ? " ficha2 agora" : ""}">${topo}</section>
   ${X.length ? `<section class="faixa" style="${bloco("#FF9CCB")}"><div class="faixa-h"><h2 class="disp">Próximos</h2></div><div class="rola">${X.map(({ t, nx, lid, n }) => `<div class="prox">${capaBt(nx, 150, "livro", "#FF9CCB")}<button data-a="trilha" data-id="${esc(t.id)}">Trilha: ${esc(t.nome)}${lid ? ` (${lid} de ${n})` : ""}</button></div>`).join("")}</div></section>` : ""}
   <section aria-label="Projetos">${mosaico()}</section>${ano}<div class="dentro" style="padding-top:8px;padding-bottom:30px">${inicioCursos()}</div>`;
 }
@@ -438,7 +438,7 @@ function livroView(id) {
   const temTr = T.length || sobre.length || estudos.length;
   const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
   const R = roupaDe(P[0]), idh = esc(b.id), liso = P[0] ? P[0].cor : R[1];
-  return `<section class="abre ficha2"><div class="palco segura" style="${bloco(liso)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="lvabre" data-id="${idh}">Editar</button></div>${retrato(R[0], `<span class="namao">${cover(b, 154, 231)}${MAO("e")}${MAO("d")}</span>`)}</div>
+  return `<section class="abre ficha2"><div class="palco segura" style="${bloco(liso)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="lvabre" data-id="${idh}">Editar</button></div>${retrato(R[0], `<span class="namao">${cover(b, 154, 231, [liso, R[2]])}${MAO("e")}${MAO("d")}</span>`)}</div>
   <div class="fala" style="${bloco(R[2])}"><h1 class="disp">${esc(b.ti)}</h1><p>${esc(b.au)}${b.dt ? ", " + esc(b.dt) : ""}</p>
   <div class="seg escura">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${idh}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
   ${edicao ? `<p class="small">Sua edição: ${esc(edicao)}</p>` : ""}</div></section>
