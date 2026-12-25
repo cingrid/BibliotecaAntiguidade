@@ -17,6 +17,7 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { ret
 
 /* ---------- ícones ---------- */
 const UI = {
+  projetos: "M4 9h16M12 3L3 8v1h18V8zM6 9v9M10 9v9M14 9v9M18 9v9M3 20h18",
   curso: "M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   check: "M5 12l5 5 9-10", grafico: "M4 20h16M7 16v-4M12 16V7M17 16v-7",
@@ -35,11 +36,17 @@ const PICON = {
   estrela: "M32 10l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z", onda: "M8 26c6-6 10-6 16 0s10 6 16 0 10-6 16 0M8 40c6-6 10-6 16 0s10 6 16 0 10-6 16 0",
   livro: "M10 14h18a4 4 0 0 1 4 4v32a4 4 0 0 0-4-4H10zM54 14H36a4 4 0 0 0-4 4v32a4 4 0 0 1 4-4h18z", globo: "M32 54a22 22 0 1 0 0-44 22 22 0 0 0 0 44zM10 32h44M32 10c7 7 7 37 0 44M32 10c-7 7-7 37 0 44"
 };
-const CORES = ["#6D3DF2", "#E0527E", "#1F8A70", "#F28C28", "#2F6BFF", "#B5179E", "#0E7C86", "#1B1238"];
+const CORES = ["#6D3DF2", "#CFB8FF", "#FF4B2B", "#FFB81C", "#FF9CCB", "#1A7A62", "#2F6BFF", "#1F0B3D"];
 const svg = (d, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"></path></svg>`;
 const psvg = (k, cls = "") => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><path d="${PICON[k] || PICON.livro}"></path></svg>`;
-const FACE = (ink, lips, w) => `<g fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="M84 30 C96 28 104 36 102 46"></path><path d="M100 47 C74 42 52 58 48 84 C45 104 52 118 44 134 C36 150 42 166 54 176"></path><path d="M104 47 C130 43 152 58 154 86 C156 106 149 120 157 135 C165 151 159 167 147 178"></path><path d="M102 48 C98 74 82 92 58 100"></path><path d="M103 50 C108 66 121 76 138 80"></path><path d="M80 64 C74 74 67 80 58 84"></path><path d="M58 98 C56 138 78 166 101 166 C126 166 146 140 144 94"></path><path d="M59 102 C49 100 48 118 60 120"></path><path d="M144 102 C154 100 155 118 143 120"></path><circle cx="83" cy="112" r="14"></circle><circle cx="120" cy="112" r="14"></circle><path d="M97 110 Q101.5 106 106 110"></path><path d="M110 90 Q121 85 133 91"></path><path d="M76 109 Q84 104 92 108 L95 106"></path><path d="M112 108 Q120 104 128 109 L131 107"></path><path d="M101.5 118 L97 136 L105 137"></path></g><circle cx="85" cy="113" r="3.6" fill="${ink}"></circle><circle cx="121" cy="113" r="3.6" fill="${ink}"></circle><path d="M89 147 Q95 141 101 145 Q107 141 113 147 Q101 158 89 147 Z" fill="${lips}"></path>`;
-const logo = (size, bg = "#6D3DF2", ink = "#FFFFFF", lips = "#C9F05C") => `<svg width="${size}" height="${size}" viewBox="0 0 200 200" role="img" aria-label="Pinakes"><rect width="200" height="200" rx="46" fill="${bg}"></rect>${FACE(ink, lips, size < 48 ? 7 : 5)}</svg>`;
+const logo = size => `<img class="logo" src="/img/${size < 60 ? "icone-p" : "icone"}.svg" width="${size}" height="${size}" alt="Pinakes">`;
+/* Texto escuro ou branco sobre uma cor, o que tiver mais contraste. */
+const tinta = c => { const l = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), y = .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; return 1.05 / (y + .05) >= 4.4 ? "#FFFFFF" : "#1F0B3D"; };
+const vc = c => "--c:" + esc(c) + ";--cf:" + tinta(c);
+/* Roupa da menina em cada projeto: desenho, cor de fundo e cor da roupa (que continua na seção de baixo). */
+const ROUPA = { antiguidade: ["louro", "#CFB8FF", "#FFFFFF"], shakespeare: ["shake", "#1A7A62", "#1F0B3D"], feminismo: ["fem", "#6D3DF2", "#FFB81C"], escritoras: ["escr", "#FF4B2B", "#6D3DF2"], russos: ["russo", "#FFB81C", "#6D3DF2"] };
+const roupaDe = p => !p ? ["base", "#6D3DF2", "#FFB81C"] : ROUPA[p.id] || (/russ/i.test(p.nome || "") ? ROUPA.russos : ["base", p.cor, String(p.cor).toUpperCase() === "#FFB81C" ? "#6D3DF2" : "#FFB81C"]);
+const menina = (qual, cls = "") => `<img class="menina ${cls}" src="/img/${qual}.svg" alt="" width="520" height="510">`;
 
 /* ---------- estado ---------- */
 const API = "/api/dados";
@@ -53,7 +60,7 @@ const escuro = () => PREF.tema === "escuro" || (PREF.tema === "auto" && matchMed
 function aplicaTema() {
   const dark = escuro();
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  const m = $('meta[name="theme-color"]'); if (m) m.content = dark ? "#120C24" : "#F0EEE9";
+  const m = $('meta[name="theme-color"]'); if (m) m.content = dark ? "#150729" : "#FFFFFF";
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", aplicaTema);
 aplicaTema();
@@ -79,7 +86,7 @@ const todosProjetos = () => {
   const m = new Map();
   PROJ0.forEach((p, i) => m.set(p.id, { ...p, ord: i, fixo: true }));
   Object.values(S.projetos).forEach(p => { if (p && p.id) m.set(p.id, { ...(m.get(p.id) || {}), ...p }); });
-  m.forEach(p => { if (!/^#[0-9A-Fa-f]{6}$/.test(p.cor || "")) p.cor = "#6D3DF2"; if (!PICON[p.icone]) p.icone = "livro"; if (!["cat", "autor", "nenhum"].includes(p.org)) p.org = "cat"; });
+  m.forEach(p => { if (!/^#[0-9A-Fa-f]{6}$/.test(p.cor || "")) p.cor = "#6D3DF2"; if (!p.corEsc) p.cor = roupaDe(p)[1]; if (!PICON[p.icone]) p.icone = "livro"; if (!["cat", "autor", "nenhum"].includes(p.org)) p.org = "cat"; });
   return [...m.values()].sort((a, b) => (a.ord ?? 99) - (b.ord ?? 99) || (a.ts || 0) - (b.ts || 0));
 };
 const projetos = () => todosProjetos().filter(p => !p.apagado);
@@ -99,7 +106,7 @@ const todasTrilhas = () => {
 };
 const trilhas = pid => todasTrilhas().filter(t => !t.apagada && (!pid || t.proj === pid));
 const trilha = id => trilhas().find(t => t.id === id);
-const corDe = b => { const cc = (S.est[b.id] || {}).capaCor; if (/^#[0-9a-f]{6}$/i.test(cc || "")) return cc; const p = proj(projsOf(b)[0]); return p ? p.cor : "#5E5873"; };
+const corDe = b => { const cc = (S.est[b.id] || {}).capaCor; if (/^#[0-9a-f]{6}$/i.test(cc || "")) return cc; const p = proj(projsOf(b)[0]); return p ? p.cor : "#5B4B78"; };
 /* Capa escolhida à mão: cor lisa (capaCor) ou imagem enviada (capaImg) ganham da capa da edição. */
 const capaDe = b => { const e = S.est[b.id] || {}; return e.capaCor ? "" : safeImg(e.capaImg) || safeUrl(e.capa || b.capa); };
 const contar = L => { const c = { Lido: 0, Lendo: 0, Tenho: 0, Quero: 0, Tem: 0 }; L.forEach(b => { const s = stOf(b); if (s in c) c[s]++; if (temOf(b)) c.Tem++; }); return c; };
@@ -174,17 +181,44 @@ function go(...route) { const h = "#" + route.map(encodeURIComponent).join("/");
 function readHash() { const h = location.hash.slice(1); V.route = h ? h.split("/").map(decodeURIComponent) : ["inicio"]; }
 addEventListener("hashchange", () => { stopScan(); edFecha(); lvFecha(); if (fechaConfirma) fechaConfirma(false); readHash(); render(); scrollTo(0, 0); if (V.route[0] === "colocar" && V.auth) startScan(); });
 const back = () => history.length > 1 ? history.back() : go("inicio");
-const TAB_OF = { inicio: "inicio", projeto: "inicio", lista: "inicio", trilhas: "inicio", trilha: "inicio", livro: "inicio", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "inicio", "projeto-editar": "inicio", "trilha-editar": "inicio", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config", cursos: "cursos", curso: "cursos", "curso-editar": "cursos", "curso-livros": "cursos", cnota: "cursos", mural: "cursos", diploma: "cursos", "diploma-editar": "cursos" };
+const TAB_OF = { inicio: "inicio", projetos: "projetos", projeto: "projetos", lista: "projetos", trilhas: "projetos", trilha: "projetos", livro: "projetos", buscar: "buscar", adicionar: "add", notas: "notas", perfil: "perfil", "perfil-editar": "perfil", config: "config", compras: "compras", "projeto-novo": "projetos", "projeto-editar": "projetos", "trilha-editar": "projetos", estante: "perfil", fisica: "fisica", colocar: "fisica", "marcar-tenho": "config", apagados: "config", cursos: "cursos", curso: "cursos", "curso-editar": "cursos", "curso-livros": "cursos", cnota: "cursos", mural: "cursos", diploma: "cursos", "diploma-editar": "cursos" };
 
 let toastT;
 function toast(m) { const t = $("#toast"); t.innerHTML = `<i></i>${esc(m)}`; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
 
 /* ---------- peças de interface ---------- */
-function cover(b, w, h) {
-  const url = capaDe(b), c = corDe(b);
-  const ini = String(b.ti || "?").replace(/^(O|A|Os|As)\s+/i, "").charAt(0).toUpperCase();
-  return `<span class="cover" data-l="${esc(ini)}" style="--c:${esc(c)};width:${w}px;height:${h}px;font-size:${Math.max(10, Math.round(w / 6))}px">${url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : w < 64 ? `<span class="ci">${esc(String(b.ti).replace(/^(O|A|Os|As)\s+/i, "").charAt(0).toUpperCase())}</span>` : `<span class="ct"><small>${esc(String(b.au || "").split(/[,;(]/)[0])}</small><b>${esc(b.ti)}</b></span>`}</span>`;
+/* Livro sem foto: capa ilustrada. Cores e desenho saem do id, então são sempre os mesmos para o mesmo livro. */
+const PAL = [["#FF4B2B", "#1F0B3D", "#FFB81C", "#1F0B3D"], ["#6D3DF2", "#FFFFFF", "#FF9CCB", "#FFB81C"], ["#FFB81C", "#1F0B3D", "#FF4B2B", "#6D3DF2"], ["#1F0B3D", "#FFFFFF", "#6D3DF2", "#FF9CCB"], ["#FF9CCB", "#1F0B3D", "#FF4B2B", "#FFFFFF"], ["#1A7A62", "#FFFFFF", "#FFB81C", "#1F0B3D"], ["#CFB8FF", "#1F0B3D", "#6D3DF2", "#FF4B2B"]];
+const MOT = [
+  ['M8 100V54A42 42 0 0 1 92 54V100Z', 'M32 100V58A18 18 0 0 1 68 58V100Z'],
+  ['M50 6A30 30 0 1 1 49.9 6Z', 'M0 60Q12.500 46 25 60T50 60T75 60T100 60V100H0Z'],
+  ['M0 56Q50 -4 100 56Q50 116 0 56Z', 'M50 34A22 22 0 1 1 49.9 34Z'],
+  ['M-6 100L32 24L70 100Z', 'M34 100L72 8L110 100Z'],
+  ['M34 4H66V13Q61 20 66 29Q95 44 84 72Q75 90 61 95V100H39V95Q25 90 16 72Q5 44 34 29Q39 20 34 13Z', 'M12 48H88V62H12Z'],
+  ['M0 0H50A50 50 0 0 1 0 50ZM50 50H100A50 50 0 0 1 50 100Z', 'M50 0H100V50A50 50 0 0 1 50 0ZM0 50A50 50 0 0 1 50 100H0Z'],
+  ['M50 4L98 34H2ZM8 40H22V90H8ZM32 40H46V90H32ZM56 40H70V90H56ZM80 40H94V90H80Z', 'M0 90H100V100H0ZM50 14A8 8 0 1 1 49.9 14Z'],
+  ['M8 90L0 26L28 52L50 10L72 52L100 26L92 90Z', 'M8 82H92V100H8Z'],
+  ['M22 6Q8 50 26 78Q50 104 74 78Q92 50 78 6L66 10Q76 48 62 66Q50 76 38 66Q24 48 34 10Z', 'M44 20H47V74H44ZM53 20H56V74H53ZM24 18H76V26H24Z']
+];
+const hashId = id => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; h ^= h >>> 15; return Math.imul(h, 2654435761) >>> 0; };
+/* evita: cor do fundo da tela, para a capa não sumir nele. */
+const arteDe = (id, cor, evita) => { const h = hashId(id), k0 = h % PAL.length, [bg, fg, m1, m2] = PAL[PAL[k0][0] === evita ? (k0 + 3) % PAL.length : k0], [d1, d2] = MOT[(h >>> 8) % MOT.length];
+  if (!cor) return { bg, fg, m1, m2, d1, d2 };
+  const k = ["#FFB81C", "#FF4B2B", "#1F0B3D", "#FFFFFF"].filter(x => x !== String(cor).toUpperCase()); return { bg: cor, fg: tinta(cor), m1: k[0], m2: k[1], d1, d2 }; };
+const desenho = a => `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="${a.d1}" fill="${a.m1}"></path><path d="${a.d2}" fill="${a.m2}"></path></svg>`;
+function arteCapa(id, ti, au, cor, mini, evita) {
+  const a = arteDe(id, cor, evita), t = String(ti || "?").split(/\s*[(:;]/)[0] || String(ti), m = Math.max(...t.split(/[\s-]+/).map(x => x.length)), fs = Math.min(t.length > 44 ? 10.5 : t.length > 30 ? 12 : t.length > 20 ? 14 : t.length > 11 ? 17 : 22, 200 / m);
+  return `<span class="arte${mini ? " mini" : ""}" style="background:${esc(a.bg)};color:${a.fg}">${mini ? "" : `<b style="font-size:${fs.toFixed(1)}cqw">${esc(t)}</b><small>${esc(String(au || "").split(/[,;(]/)[0])}</small>`}${desenho(a)}</span>`;
 }
+function cover(b, w, h, evita) {
+  const url = capaDe(b), cor = (S.est[b.id] || {}).capaCor, c = /^#[0-9a-f]{6}$/i.test(cor || "") ? cor : "", mini = w <= 64;
+  return `<span class="cover" style="width:${w}px;height:${h}px"${url ? ` data-i="${esc(b.id)}" data-t="${esc(b.ti)}" data-u="${esc(b.au)}"${mini ? ` data-m="1"` : ""}` : ""}>${url ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : arteCapa(b.id, b.ti, b.au, c, mini, evita)}</span>`;
+}
+/* Capa que é botão, usada nas fileiras. */
+const capaBt = (b, w = 122, acao = "livro", evita = "") => { const s = stOf(b), p = s === "Lido" || s === "Lendo" ? s : ""; return `<button class="capabt" data-a="${acao}" data-id="${esc(b.id)}" aria-label="${esc([b.ti, b.au, p].filter(Boolean).join(", "))}">${cover(b, w, Math.round(w * 1.5), evita)}${p ? `<span class="selo">${p}</span>` : ""}</button>`; };
+/* Lentes dos óculos com a capa do livro. */
+const lentes = b => { const u = capaDe(b), cor = (S.est[b.id] || {}).capaCor, a = arteDe(b.id, cor); return ["e", "d"].map(l => `<span class="lente ${l}" style="background:${esc(a.bg)}">${desenho(a)}${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer">` : ""}</span>`).join(""); };
+const retrato = (qual, dentro = "") => `<div class="retrato">${menina(qual)}${dentro}</div>`;
 const pill = s => s ? `<span class="pill ${esc(s)}">${esc(s)}</span>` : "";
 /* Progresso de leitura: páginas (pag de pags) ou porcentagem direta (pmodo "pct", para e-book e audiolivro). */
 const progOf = b => {
@@ -240,15 +274,14 @@ function ring(lidos, total, size, cor, track, txt) {
 function top(title, opts = {}) {
   return `<div class="page-top">${opts.back ? `<div class="row" style="margin-bottom:12px"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button>${opts.backLabel ? `<span class="muted small" style="font-weight:600">${esc(opts.backLabel)}</span>` : ""}</div>` : ""}<div class="between"><h1 class="disp" style="font-size:${opts.size || 40}px">${esc(title)}</h1>${opts.right || ""}</div>${opts.sub ? `<p class="muted" style="margin:8px 0 0">${esc(opts.sub)}</p>` : ""}${syncMsg ? offline() : ""}</div>`;
 }
-const offline = () => `<div class="offline" role="status"><span style="width:32px;height:32px;border-radius:16px;background:#E0527E;display:flex;align-items:center;justify-content:center;flex:none;color:#fff">${svg(UI.wifi, "i")}</span><span style="flex:1;font-size:14px"><b>Sem conexão</b><span>${pendentes() ? plural(pendentes(), "mudança guardada", "mudanças guardadas") + " neste aparelho. Vão ser enviadas sozinhas quando a internet voltar." : "Mostrando a última cópia guardada neste aparelho."}</span></span></div>`;
+const offline = () => `<div class="offline" role="status"><span style="width:32px;height:32px;border-radius:16px;background:#FF4B2B;display:flex;align-items:center;justify-content:center;flex:none;color:#fff">${svg(UI.wifi, "i")}</span><span style="flex:1;font-size:14px"><b>Sem conexão</b><span>${pendentes() ? plural(pendentes(), "mudança guardada", "mudanças guardadas") + " neste aparelho. Vão ser enviadas sozinhas quando a internet voltar." : "Mostrando a última cópia guardada neste aparelho."}</span></span></div>`;
 const formBar = (title, saveAction, saveLabel = "Salvar") => `<div class="page-top between narrow" style="padding-bottom:6px"><button class="link" data-a="back" style="color:var(--mut)">Cancelar</button><b style="font-size:16px">${esc(title)}</b><button class="link" data-a="${saveAction}">${esc(saveLabel)}</button></div>`;
 
 /* ---------- login ---------- */
 function loginView() {
-  return `<section class="login"><svg class="bgface" viewBox="0 0 200 200" aria-hidden="true">${FACE("rgba(157,123,255,.34)", "none", 1.4)}</svg>
-  <div class="mid">${logo(80)}<h1 class="disp" style="font-size:58px;font-weight:700;line-height:.9;margin-top:6px">Pinakes</h1><p style="margin:0;font-size:17px;color:#B9B0D6">Sua biblioteca, organizada em projetos de leitura.</p></div>
+  return `<section class="login"><div class="lgtopo"><h1 class="disp">Pinakes</h1>${retrato("base")}</div>
   <form id="lg-form" autocomplete="on"><input type="text" name="username" value="pinakes" autocomplete="username" hidden>
-  <label for="lg-pw" style="font-size:13px;font-weight:600;color:#B9B0D6">Senha</label>
+  <label for="lg-pw" style="font-size:13px;font-weight:600;">Senha</label>
   <div class="pw"><input id="lg-pw" type="${V.showpw ? "text" : "password"}" autocomplete="current-password" required><button type="button" data-a="showpw">${V.showpw ? "Ocultar" : "Mostrar"}</button></div>
   <p class="err" role="alert">${esc(V.err)}</p>
   <button class="btn wide" id="lg-go" type="submit" style="min-height:56px;font-size:17px">Entrar</button></form></section>`;
@@ -268,36 +301,33 @@ function sessaoTerminou() { TOKEN = ""; ls.del("pk-sess"); V.auth = false; V.err
 function logout(msg) { TOKEN = ""; ["pk-sess", "pk-pass", "ba-pass", "pk-cache", "pk-fila"].forEach(ls.del); FILA = {}; Object.keys(S).forEach(k => S[k] = {}); DIMG.clear(); FORM = null; V.auth = false; V.err = msg || ""; render(); }
 
 /* ---------- início ---------- */
-function projCard(p) {
-  const L = livrosDe(p.id), c = contar(L), pct = L.length ? Math.round(c.Lido / L.length * 100) : 0;
-  return `<button class="proj" data-a="projeto" data-id="${esc(p.id)}"><span class="picon" style="--c:${esc(p.cor)}">${psvg(p.icone)}</span><span class="t"><b class="disp" style="font-weight:700">${esc(p.nome)}</b><span class="muted small">${plural(c.Lido, "lido", "lidos")} de ${L.length}${trilhas(p.id).length ? " · " + plural(trilhas(p.id).length, "trilha", "trilhas") : ""}</span></span>${ring(c.Lido, L.length, 56, p.cor, "var(--track)", `<text x="28" y="32" text-anchor="middle" font-size="12" fill="currentColor">${L.length && c.Lido && pct < 1 ? "<1" : pct}%</text>`)}</button>`;
+const bloco = c => `background:${esc(c)};color:${tinta(c)}`;
+/* O próximo livro não lido de cada trilha. Trilhas já começadas primeiro; depois uma de cada projeto. */
+function proximos(max = 8) {
+  const T = trilhas().map(t => { const it = t.itens.map(byId).filter(Boolean); return { t, lid: it.filter(b => stOf(b) === "Lido").length, n: it.length, nx: it.find(b => !["Lido", "Lendo"].includes(stOf(b))) }; }).filter(x => x.nx);
+  const com = T.filter(x => x.lid).sort((a, b) => b.lid / b.n - a.lid / a.n), sem = T.filter(x => !x.lid), vez = {}, usados = new Set();
+  sem.forEach(x => { x.v = vez[x.t.proj] = (vez[x.t.proj] || 0) + 1; }); sem.sort((a, b) => a.v - b.v);
+  return com.concat(sem).filter(x => !usados.has(x.nx.id) && usados.add(x.nx.id)).slice(0, max);
 }
+const mosaico = () => `<div class="mosaico">${projetos().map(p => { const R = roupaDe(p), L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" style="${bloco(p.cor)}"><b class="disp"${p.nome.length > 13 ? ` style="font-size:22px"` : ""}>${esc(p.nome)}</b><span>${c.Lido} de ${plural(L.length, "lido", "lidos")}</span>${menina(R[0])}</button>`; }).join("")}</div>`;
 function inicio() {
-  const pf = perfil(), lendo = all().filter(b => stOf(b) === "Lendo"), P = projetos(), la = lidosAno(), meta = +pf.meta || 0;
-  const tudo = contar(all());
-  const d = new Date(), dia = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
-  const em = trilhas().map(t => { const it = t.itens.map(byId).filter(Boolean); return { t, it, lid: it.filter(b => stOf(b) === "Lido").length }; }).filter(x => x.lid > 0 && x.lid < x.it.length).sort((a, b) => b.lid / b.it.length - a.lid / a.it.length)[0];
-  const cont = lendo.length ? `<div class="${lendo.length > 1 ? "hscroll" : ""}">${lendo.map(b => `<div class="dark" style="padding:22px;display:flex;flex-direction:column;gap:18px;height:100%;box-sizing:border-box;${lendo.length > 1 ? "flex:none;width:min(420px,85vw)" : ""}">
-    <div class="between"><span class="kicker" style="color:var(--lime)">Continue lendo</span>${proj(projsOf(b)[0]) ? `<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:12px;background:${esc(corDe(b))};color:#fff">${esc(proj(projsOf(b)[0]).nome)}</span>` : ""}</div>
-    <button data-a="livro" data-id="${esc(b.id)}" style="all:unset;cursor:pointer;display:flex;gap:18px;align-items:center">${cover(b, 84, 120)}<span style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="disp" style="font-size:${lendo.length > 1 ? "clamp(24px,2.2vw,32px)" : "clamp(30px,3.2vw,42px)"};font-weight:700;overflow-wrap:anywhere">${esc(b.ti)}</span><span style="font-size:15px;opacity:.75">${esc(b.au)}${(S.est[b.id] || {}).ini ? " · desde " + esc(fmtD(S.est[b.id].ini)) : ""}</span>${(() => { const pr = progOf(b); return pr ? `<span class="bar" style="height:8px;margin-top:6px;background:rgb(255 255 255/.15)"><i style="width:${pr.pct || 0}%;background:var(--lime)"></i></span><span style="font-size:13px;font-weight:700;color:var(--lime)">${esc(progTxt(pr))}</span>` : `<span style="font-size:13px;opacity:.6">Toque para registrar a página</span>`; })()}</span></button>
-    <div class="grid2" style="margin-top:auto"><button class="btn" style="background:#F0EEE9;color:#1B1238" data-a="livro" data-id="${esc(b.id)}">Abrir livro</button><button class="btn" style="background:none;border:1.5px solid rgb(255 255 255/.35);color:inherit" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div></div>`).join("")}</div>`
-    : `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nada em leitura</b><span class="muted">Abra um livro e marque “Lendo”.</span></div>`;
-  const mini = (n, t, cor) => `<div style="display:flex;flex-direction:column;gap:2px"><b class="disp" style="font-size:34px${cor ? ";color:" + cor : ""}">${n}</b><span class="small muted">${t}</span></div>`;
-  const resumo = `<div class="card" style="padding:20px;display:flex;flex-direction:column;gap:16px;height:100%;box-sizing:border-box"><span class="kicker muted">Seu ${ANO}</span><div class="grid2" style="gap:18px 12px">${mini(la.length, "lidos no ano")}${mini(lendo.length, "lendo agora", "var(--acc)")}<button data-a="go" data-r="fisica" style="all:unset;cursor:pointer" class="miniest">${mini(tudo.Tem, "na estante ›")}</button>${mini(quero().length, "quero ler", "var(--pink)")}</div>${meta ? `<div><span class="bar" style="height:10px"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:var(--lime)"></i></span><p class="small muted" style="margin:6px 0 0">${la.length} de ${meta} da meta</p></div>` : `<button class="link" style="align-self:flex-start;padding:0;min-height:32px" data-a="go" data-r="perfil-editar">Definir meta do ano</button>`}</div>`;
-  let prox = `<div class="card empty" style="height:100%;box-sizing:border-box;justify-content:center"><b class="disp">Nenhuma trilha em andamento</b><span class="muted">Termine o primeiro livro de uma trilha para ela aparecer aqui.</span></div>`;
-  if (em) { const nx = em.it.find(b => stOf(b) !== "Lido"); prox = `<button data-a="trilha" data-id="${esc(em.t.id)}" style="all:unset;cursor:pointer;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:24px;background:var(--soft)">
-    <span class="between small" style="font-weight:700"><span style="color:var(--acc2)">${esc(em.t.nome)}</span><span class="muted">${em.lid} de ${em.it.length}</span></span><span class="trail">${em.it.map(b => `<i style="--c:${stOf(b) === "Lido" ? "var(--acc)" : "rgb(109 61 242/.18)"}"></i>`).join("")}</span>
-    ${nx ? `<span style="display:flex;gap:14px;align-items:center">${cover(nx, 52, 74)}<span style="display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700;line-height:1.1">${esc(nx.ti)}</span><span class="muted small">${esc(nx.au)}${stOf(nx) ? " · " + esc(stOf(nx)) : " · ainda não está na estante"}</span></span></span>` : ""}</button>`; }
-  return `<div class="page-top between"><div><p class="muted" style="margin:0">${esc(dia)}</p><h1 class="disp" style="font-size:clamp(30px,3vw,40px)">Olá, ${esc(pf.nome.split(" ")[0] || "")}</h1></div>
-  <div class="row"><button class="iconbtn mobonly" data-a="tematroca" aria-label="${escuro() ? "Usar tema claro" : "Usar tema escuro"}">${svg(escuro() ? UI.sol : UI.moon)}</button><button data-a="go" data-r="perfil" aria-label="Perfil" class="avatar" style="width:48px;height:48px;border:0;${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(48, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div></div>
-  ${syncMsg ? offline() : ""}
-  <div class="dash">
-    <section class="s8">${cont}</section>
-    <section class="s4">${resumo}</section>
-    <section class="s12"><div class="sec-h"><h2>Seus projetos</h2><button class="link" data-a="go" data-r="projeto-novo">+ Novo projeto</button></div><div class="grid-proj">${P.map(projCard).join("")}</div></section>
-    ${inicioCursos()}
-    <section class="s12"><div class="sec-h"><h2>Próximo na trilha</h2></div>${prox}</section>
-  </div>`;
+  const L = all().filter(b => stOf(b) === "Lendo").sort((a, b) => String((S.est[b.id] || {}).ini || "").localeCompare(String((S.est[a.id] || {}).ini || ""))), b = L.find(x => x.id === V.lendo) || L[0], X = proximos();
+  let topo;
+  if (b) { const pr = progOf(b);
+    topo = `<div class="palco" style="${bloco("#6D3DF2")};--roupa:#FFB81C"><h1 class="disp" style="color:#CFB8FF">Lendo agora</h1>${retrato("base-lente", lentes(b))}</div>
+    <div class="fala" style="${bloco("#FFB81C")}"><h2 class="disp">${esc(b.ti)}</h2><p>${esc(b.au)}</p>
+    ${pr && pr.pct != null ? `<div><span class="bar"><i style="width:${pr.pct}%;background:#1F0B3D"></i></span><p class="small" style="margin:6px 0 0">${esc(progTxt(pr))}</p></div>` : ""}
+    <div class="grid2"><button class="btn ink" data-a="marcapag" data-id="${esc(b.id)}">Marcar página</button><button class="btn alvo" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div>
+    ${L.length > 1 ? `<div><p class="small" style="margin:6px 0 8px;font-weight:700">Também lendo</p><div class="rola">${L.filter(x => x !== b).map(x => capaBt(x, 64, "lendover", "#FFB81C").replace(/<span class="selo">.*?<\/span>/, "")).join("")}</div></div>` : ""}</div>`;
+  } else topo = `<div class="palco" style="${bloco("#6D3DF2")};--roupa:#FFB81C"><h1 class="disp" style="color:#CFB8FF">Pinakes</h1>${retrato("base")}</div>
+    <div class="fala" style="${bloco("#FFB81C")}"><h2 class="disp">Nada em leitura</h2><p>Escolha um livro e marque “Lendo”.</p><button class="btn ink" data-a="go" data-r="fisica">Escolher na estante</button></div>`;
+  return `${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}<section class="abre">${topo}</section>
+  ${X.length ? `<section class="faixa" style="${bloco("#FF9CCB")}"><div class="faixa-h"><h2 class="disp">Próximos</h2></div><div class="rola">${X.map(({ t, nx }) => `<div class="prox">${capaBt(nx, 150, "livro", "#FF9CCB")}<button data-a="trilha" data-id="${esc(t.id)}">Trilha: ${esc(t.nome)}</button></div>`).join("")}</div></section>` : ""}
+  <section aria-label="Projetos">${mosaico()}</section>`;
+}
+function projetosView() {
+  return `<div class="dentro">${top("Projetos", { right: `<button class="btn ink" data-a="go" data-r="projeto-novo">Novo projeto</button>` })}
+  <button class="search" data-a="go" data-r="buscar" style="width:100%;margin:18px 0 22px;text-align:left">${svg(UI.buscar)}<span>Buscar livros, autores e trilhas</span></button></div>${mosaico()}<div class="dentro" style="padding-top:26px;padding-bottom:30px">${inicioCursos()}</div>`;
 }
 
 /* ---------- projeto ---------- */
@@ -313,21 +343,20 @@ function projetoView(pid) {
   let body = "";
   if (tab === "cat") {
     body = (tipos.length > 1 ? `<div class="chips" style="margin-top:14px">${tipos.map(t => `<button class="chip" data-a="tipo" data-p="${esc(pid)}" data-v="${t}" aria-pressed="${t === tipo}">${TIPOS[t] || t}</button>`).join("")}</div>` : "") +
-      (base.length ? `<div class="card tradl" style="margin-top:14px;padding:4px 16px">${ordemCats(p, [...grupos]).map(([k, it]) => { const cc = contar(it); return `<button class="trad" data-a="lista" data-p="${esc(pid)}" data-c="${esc(k)}" data-t="${esc(tipo)}"><span class="between" style="font-size:15px;font-weight:600"><span>${esc(k)}</span><span class="muted" style="font-weight:500">${cc.Lido} de ${it.length}</span></span><span class="bar"><i style="width:${cc.Lido / it.length * 100}%;background:${esc(p.cor)}"></i><i style="width:${(cc.Tenho + cc.Lendo) / it.length * 100}%;background:color-mix(in srgb,${esc(p.cor)} 35%,transparent)"></i></span></button>`; }).join("")}
-      <p class="small muted row" style="gap:16px;margin:0;padding:10px 0"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:${esc(p.cor)}"></i>lidos</span><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:color-mix(in srgb,${esc(p.cor)} 35%,transparent)"></i>na estante ou lendo</span></p></div>`
+      (base.length ? "" 
         : `<div class="dark" style="margin-top:18px;padding:20px;display:flex;flex-direction:column;gap:12px"><span class="kicker" style="color:var(--lime)">Monte este projeto</span><span class="disp" style="font-size:24px;font-weight:700;line-height:1.1">Adicione livros pelo código de barras ou pela busca.</span><div class="grid2"><button class="btn lime" data-a="go" data-r="adicionar" data-p="${esc(pid)}">Escanear ISBN</button><button class="btn" style="background:none;border:1.5px solid rgb(255 255 255/.3)" data-a="go" data-r="buscar">Buscar livro</button></div></div>`);
   } else if (tab === "tri") {
     body = `<div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">${T.map(trilhaCard).join("") || `<div class="card empty"><b class="disp">Nenhuma trilha</b><span class="muted">Monte uma sequência de leitura com ordem e motivo.</span></div>`}<button class="btn ghost wide" data-a="trilha-nova" data-p="${esc(pid)}">+ Nova trilha</button></div>`;
   } else {
     body = `<div class="card list" style="margin-top:14px">${L.map(bookRow).join("") || `<p class="muted" style="padding:16px 0;margin:0">Nenhum livro ainda.</p>`}</div>`;
   }
-  return `<div class="hero" style="--c:${esc(p.cor)}">${psvg(p.icone, "bgicon")}<div class="between" style="position:relative"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="iconbtn" data-a="go" data-r="projeto-editar" data-id="${esc(pid)}" aria-label="Editar projeto">${svg(UI.edit)}</button></div>
-    <div class="between" style="position:relative;margin-top:22px;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px"><span class="kicker" style="opacity:.85">Projeto</span><h1 class="disp" style="font-size:clamp(34px,9vw,46px);overflow-wrap:anywhere">${esc(p.nome)}</h1>${p.sub ? `<span style="font-size:14px;opacity:.85;max-width:420px">${esc(p.sub)}</span>` : ""}</div>
-    ${ring(c.Lido, L.length, 88, "#FFFFFF", "rgb(255 255 255/.22)", `<text x="44" y="44" text-anchor="middle" font-size="20" fill="#fff">${c.Lido}</text><text x="44" y="59" text-anchor="middle" font-size="10" fill="#fff" opacity=".8">de ${L.length}</text>`)}</div>
-    <div class="stats"><div><b>${L.length}</b><span>livros</span></div><div><b>${c.Lendo}</b><span>lendo</span></div><div><b>${c.Tem}</b><span>na estante</span></div><div><b>${T.length}</b><span>trilhas</span></div></div></div>
-  ${syncMsg ? offline() : ""}
-  <div class="chips" style="margin-top:20px">${[["cat", p.org === "autor" ? "Autoras e autores" : p.org === "nenhum" ? "Livros" : (p.catLabel || "Categorias")], ["tri", "Trilhas"], ["todos", "Todos os livros"]].filter((x, i, a) => !(p.org === "nenhum" && x[0] === "todos")).map(([k, n]) => `<button class="chip" data-a="ptab" data-p="${esc(pid)}" data-v="${k}" aria-pressed="${tab === k}">${esc(n)}</button>`).join("")}</div>
-  ${body}`;
+  const R = roupaDe(p), abas = [["cat", p.org === "autor" ? "Autoria" : p.org === "nenhum" ? "Livros" : (p.catLabel || "Categorias")], ["tri", "Trilhas"], ["todos", "Todos"]].filter(x => !(p.org === "nenhum" && x[0] === "todos"));
+  const FX = ["#6D3DF2", "#FF4B2B", "#FFB81C", "#1A7A62", "#FF9CCB", "#1F0B3D"].filter(c => c !== R[2]);
+  const faixas = tab === "cat" && base.length ? ordemCats(p, [...grupos]).map(([k, it], i) => { const lid = it.filter(b => stOf(b) === "Lido").length; return `<section class="faixa" style="${bloco(FX[i % FX.length])}"><div class="faixa-h"><h2 class="disp">${esc(k)}</h2><button data-a="lista" data-p="${esc(pid)}" data-c="${esc(k)}" data-t="${esc(tipo)}" aria-label="Ver os ${it.length} de ${esc(k)}">Ver ${it.length}</button></div>${lid ? `<p>${lid} de ${plural(it.length, "lido", "lidos")}</p>` : ""}<div class="rola">${it.slice(0, 14).map(b => capaBt(b, 122, "livro", FX[i % FX.length])).join("")}</div></section>`; }).join("") : "";
+  return `<section class="abre"><div class="palco" style="${bloco(p.cor)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="go" data-r="projeto-editar" data-id="${esc(pid)}">Editar</button></div><h1 class="disp baixo"${p.nome.length > 13 ? ` style="font-size:44px"` : ""}>${esc(p.nome)}</h1>${retrato(R[0])}</div>
+  <div class="fala" style="${bloco(R[2])}"><p class="forte">${plural(L.length, "livro", "livros")}${p.sub ? ". " + esc(p.sub) : ""}</p><p>${plural(c.Lido, "lido", "lidos")}, ${c.Lendo} lendo, ${c.Tem} na estante</p>
+  <div class="chips">${abas.map(([k, n]) => `<button class="chip" data-a="ptab" data-p="${esc(pid)}" data-v="${k}" aria-pressed="${tab === k}">${esc(n)}</button>`).join("")}</div></div></section>
+  ${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}${body ? `<div class="dentro" style="padding-top:4px;padding-bottom:22px">${body}</div>` : ""}${faixas}`;
 }
 function trilhaCard(t) {
   const it = t.itens.map(byId).filter(Boolean), lid = it.filter(b => stOf(b) === "Lido").length;
@@ -389,6 +418,7 @@ async function buscaCapa(b) {
     setEst(b.id, id ? { capa: `https://covers.openlibrary.org/b/id/${+id}-M.jpg?default=false` } : { capaT: 1 });
   } catch (e) {}
 }
+const MAO = l => `<svg class="mao ${l}" viewBox="0 0 54 70" aria-hidden="true"><path d="M0 14Q22 0 42 6Q56 12 50 22Q58 28 50 36Q56 44 46 50Q48 60 34 60Q14 66 0 58Z" fill="#FF9CCB"></path><path d="M26 22H49M26 36H49M24 50H45" stroke="#F0679F" stroke-width="3" stroke-linecap="round"></path><path d="M-2 8H9V66H-2Z" fill="#FF4B2B"></path></svg>`;
 function livroView(id) {
   const b = byId(id); if (!b) return notFound();
   buscaCapa(b);
@@ -399,17 +429,16 @@ function livroView(id) {
   const edicao = e.edicao || (String(b.id).startsWith("X") ? b.ed : "") || "";
   const temTr = T.length || sobre.length || estudos.length;
   const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
-  return `<div class="hero" style="--c:var(--soft);color:var(--ink);display:flex;flex-direction:column;align-items:center"><div class="between" style="width:100%"><button class="iconbtn" data-a="back" aria-label="Voltar" style="background:var(--card);color:var(--ink)">${svg(UI.back)}</button><button class="iconbtn" data-a="delbook" data-id="${esc(b.id)}" aria-label="Apagar este livro" title="Apagar este livro" style="background:var(--card);color:var(--ink)">${svg(UI.trash)}</button></div>
-    <div style="margin-top:6px;box-shadow:0 18px 30px rgb(60 30 150/.3);border-radius:6px 12px 12px 6px">${cover(b, 138, 200)}</div>
-    <div class="row" style="margin-top:18px;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ink" data-a="lvabre" data-id="${esc(b.id)}">${svg(UI.edit, "i")} Editar livro</button><button class="btn ghost" data-a="edabre" data-id="${esc(b.id)}">Editar edição</button></div>
-    <span class="small" style="margin-top:8px;color:var(--acc2);text-align:center">${capaDe(b) ? `<button class="link" style="padding:0;min-height:44px;color:inherit" data-a="tiracapa" data-id="${esc(b.id)}">Remover capa</button>` : "Capa gerada. Mude a cor ou envie uma imagem em “Editar livro”."}</span></div>
-  ${syncMsg ? offline() : ""}
-  <div class="chips" style="margin-top:12px;flex-wrap:wrap">${P.map(p => `<button class="chip pj" aria-pressed="true" style="--c:${esc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${(c => c !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(c)}</span>` : "")(P[0] ? catOf(b, P[0].id) : b.tr || "Sem categoria")}</div>
-  <div class="wide2" style="margin-top:20px"><div>
-  <h1 class="disp" style="font-size:40px;overflow-wrap:anywhere">${esc(b.ti)}</h1><p class="muted" style="margin:6px 0 0">${esc(b.au)}${b.dt ? " · " + esc(b.dt) : ""}</p>
-  <p class="muted small" style="margin:4px 0 14px">${edicao ? "Sua edição: " + esc(edicao) : "Edição não informada"}</p>
-  <div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${esc(b.id)}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
+  const R = roupaDe(P[0]), idh = esc(b.id), liso = P[0] ? P[0].cor : R[1];
+  return `<section class="abre ficha2"><div class="palco segura" style="${bloco(liso)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="lvabre" data-id="${idh}">Editar</button></div>${retrato(R[0], `<span class="namao">${cover(b, 154, 231)}${MAO("e")}${MAO("d")}</span>`)}</div>
+  <div class="fala" style="${bloco(R[2])}"><h1 class="disp">${esc(b.ti)}</h1><p>${esc(b.au)}${b.dt ? ", " + esc(b.dt) : ""}</p>
+  <div class="seg escura">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${idh}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
+  ${edicao ? `<p class="small">Sua edição: ${esc(edicao)}</p>` : ""}</div></section>
+  ${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}
+  <div class="dentro"><div class="wide2" style="margin-top:20px"><div>
+  <div class="chips" style="flex-wrap:wrap;margin-bottom:12px">${P.map(p => `<button class="chip pj" aria-pressed="true" style="${vc(p.cor)}" data-a="projeto" data-id="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}${(c => c !== "Sem categoria" ? `<span class="pill" style="align-self:center">${esc(c)}</span>` : "")(P[0] ? catOf(b, P[0].id) : b.tr || "Sem categoria")}</div>
   ${progCard(b)}
+  <div class="chips" style="flex-wrap:wrap;margin-top:12px"><button class="chip" data-a="edabre" data-id="${idh}">Editar edição</button>${capaDe(b) ? `<button class="chip" data-a="tiracapa" data-id="${idh}">Remover capa</button>` : ""}<button class="chip" data-a="delbook" data-id="${idh}">Apagar livro</button></div>
   </div><div class="dobras">
   ${secao("datas", "Datas e avaliação", `<div class="grid2" style="margin-top:12px"><label class="field card" style="padding:10px 14px;gap:2px">Comecei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="ini" value="${esc(e.ini || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label><label class="field card" style="padding:10px 14px;gap:2px">Terminei<input type="date" data-a="data" data-id="${esc(b.id)}" data-k="fim" value="${esc(e.fim || "")}" style="border:0;padding:0;min-height:30px;background:none;font-weight:700"></label></div>
   <div class="card between" style="margin-top:8px;padding:4px 8px 4px 16px"><span class="small muted" style="font-weight:600">Avaliação</span><span class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-a="av" data-id="${esc(b.id)}" data-n="${n}" class="${n <= av ? "on" : ""}" aria-label="${n} de 5" aria-pressed="${n <= av}">★</button>`).join("")}</span></div>`)}
@@ -417,11 +446,11 @@ function livroView(id) {
   ${temTr ? secao("trilhas", "Trilhas e estudos", `${T.length ? `<div class="sec"><div class="sec-h"><h2>Nas trilhas</h2></div><div class="tgrid">${T.map((t, i) => { const it = t.itens.map(byId).filter(Boolean), lid = it.filter(x => stOf(x) === "Lido").length; return `<button data-a="trilha" data-id="${esc(t.id)}" class="${i === 0 ? "dark" : "card"} tcard" style="text-align:left;display:flex;flex-direction:column;gap:10px;color:${i === 0 ? "" : "var(--ink)"};border-radius:22px"><span class="small" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7">Trilha</span><span class="disp" style="font-size:clamp(22px,2vw,28px);font-weight:700;line-height:1.05">${esc(t.nome)}</span><span class="bar" style="height:8px;background:${i === 0 ? "rgb(255 255 255/.15)" : ""}"><i style="width:${it.length ? lid / it.length * 100 : 0}%;background:${i === 0 ? "var(--lime)" : "var(--acc)"}"></i></span><span class="small" style="opacity:.8">${lid} de ${it.length}</span></button>`; }).join("")}</div></div>` : ""}
   ${sobre.length ? `<div class="sec"><div class="sec-h"><h2>Estuda estas obras</h2></div><div class="card list">${sobre.map(bookRow).join("")}</div></div>` : ""}
   ${estudos.length ? `<div class="sec"><div class="sec-h"><h2>Estudos sobre esta obra</h2></div><div class="card list">${estudos.map(bookRow).join("")}</div></div>` : ""}`) : ""}
-  </div></div>`;
+  </div></div></div>`;
 }
 function noteHtml(n, showBook) {
   const b = byId(n.livro), c = b ? corDe(b) : "#6D3DF2", q = n.tipo === "citacao";
-  return `<div class="note ${q ? "q" : ""}" style="--c:${esc(c)}">${q ? `<svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true" fill="#C9F05C"><path d="M0 24V13C0 5 4 1 11 0l1 4c-4 1-6 4-6 8h6v12zM17 24V13c0-8 4-12 11-13l1 4c-4 1-6 4-6 8h6v12z"></path></svg><span class="qt">${esc(n.texto)}</span>` : `<span class="kicker" style="color:var(--pink)">Nota</span><p>${esc(n.texto)}</p>`}
+  return `<div class="note ${q ? "q" : ""}" style="${vc(c)}">${q ? `<svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true" fill="#FFB81C"><path d="M0 24V13C0 5 4 1 11 0l1 4c-4 1-6 4-6 8h6v12zM17 24V13c0-8 4-12 11-13l1 4c-4 1-6 4-6 8h6v12z"></path></svg><span class="qt">${esc(n.texto)}</span>` : `<span class="kicker" style="color:var(--pink)">Nota</span><p>${esc(n.texto)}</p>`}
   <div class="nm"><span class="onde">${showBook && b ? `<button data-a="livro" data-id="${esc(b.id)}" style="font-weight:800;opacity:1">${esc(b.ti)}</button>` : ""}${n.ref ? `<span>${esc(n.ref)}</span>` : ""}</span><span class="row quando"><span style="opacity:.75">${esc(fmtD(n.criado))}</span><button data-a="delnote" data-id="${esc(n.id)}">Apagar</button></span></div></div>`;
 }
 
@@ -431,7 +460,7 @@ function trilhaView(id) {
   const it = t.itens.map(byId).filter(Boolean), lid = it.filter(b => stOf(b) === "Lido").length, nx = it.find(b => stOf(b) !== "Lido");
   return `${top(t.nome, { back: 1, backLabel: (proj(t.proj) || {}).nome || "Trilhas", size: 36, right: `<button class="iconbtn" data-a="trilha-editar" data-id="${esc(t.id)}" aria-label="Editar trilha">${svg(UI.edit)}</button>`, sub: t.para })}
   <div class="dark" style="margin-top:16px;padding:20px;display:flex;flex-direction:column;gap:14px"><div class="between"><span class="kicker" style="color:var(--lime)">${lid === it.length && it.length ? "Trilha concluída" : "Progresso"}</span><b>${lid} de ${it.length}</b></div>
-  <span class="trail">${it.map(b => `<i style="--c:${stOf(b) === "Lido" ? "#C9F05C" : "#3A2F63"}"></i>`).join("")}</span>${nx ? `<span class="small" style="opacity:.8">Próximo: <b>${esc(nx.ti)}</b></span>` : ""}</div>
+  <span class="trail">${it.map(b => `<i style="--c:${stOf(b) === "Lido" ? "#FFB81C" : "#5B3A94"}"></i>`).join("")}</span>${nx ? `<span class="small" style="opacity:.8">Próximo: <b>${esc(nx.ti)}</b></span>` : ""}</div>
   <div class="card list" style="margin-top:14px">${it.map((b, i) => `<button class="bk" data-a="livro" data-id="${esc(b.id)}"><span class="step" style="border:0;padding:0"><span class="n">${i + 1}</span></span>${cover(b, 38, 54)}<span class="t"><b>${esc(b.ti)}</b><span>${esc(b.au)}</span></span>${pills(b)}</button>`).join("")}</div>`;
 }
 function trilhaEditor() {
@@ -441,7 +470,7 @@ function trilhaEditor() {
   const c = contar(it);
   return `${formBar(TR.id ? "Editar trilha" : "Nova trilha", "salvatrilha")}<div class="narrow">
   <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px">
-  <div class="field">Projeto<div class="chips">${P.map(p => `<button class="chip pj" style="--c:${esc(p.cor)}" data-a="trproj" data-id="${esc(p.id)}" aria-pressed="${TR.proj === p.id}">${esc(p.nome)}</button>`).join("")}</div></div>
+  <div class="field">Projeto<div class="chips">${P.map(p => `<button class="chip pj" style="${vc(p.cor)}" data-a="trproj" data-id="${esc(p.id)}" aria-pressed="${TR.proj === p.id}">${esc(p.nome)}</button>`).join("")}</div></div>
   <label class="field">Nome<input type="text" id="tr-nome" maxlength="80" value="${esc(TR.nome)}" placeholder="Ex.: Troia pelas mulheres"></label>
   <label class="field">Para que serve<input type="text" id="tr-para" maxlength="200" value="${esc(TR.para)}" placeholder="Uma frase sobre o caminho desta trilha"></label></div>
   <div class="sec"><div class="sec-h"><h2>Ordem de leitura</h2><span class="muted small">Use as setas para reordenar</span></div>
@@ -463,7 +492,7 @@ function buscaRes() {
   const tr = T === "tudo" || T === "trilhas" ? trilhas().filter(t => norm(`${t.nome} ${t.para}`).includes(q)) : [];
   const L = T === "tudo" || T === "livros" ? all().filter(b => norm(`${b.ti} ${b.au} ${b.ed || ""} ${b.tr || ""}`).includes(q)) : [];
   if (!tr.length && !L.length) return `<div class="card empty" style="margin-top:16px"><b class="disp">Nada encontrado</b><span class="muted">Tente outro termo ou adicione o livro pelo ISBN.</span><button class="btn" data-a="go" data-r="adicionar">Adicionar livro</button></div>`;
-  return (tr.length ? `<div class="sec"><p class="kicker muted">Trilhas</p><div style="display:flex;flex-direction:column;gap:10px">${tr.map(t => `<button data-a="trilha" data-id="${esc(t.id)}" style="all:unset;cursor:pointer;border-radius:24px;background:var(--acc);color:#fff;padding:18px;display:flex;align-items:center;gap:14px"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700">${esc(t.nome)}</span><span class="small" style="opacity:.85">${esc(t.para || "")} · ${plural(t.itens.filter(byId).length, "livro", "livros")}</span></span><span style="width:44px;height:44px;border-radius:22px;background:var(--lime);color:#1B1238;display:flex;align-items:center;justify-content:center;flex:none">${svg(UI.next, "i")}</span></button>`).join("")}</div></div>` : "")
+  return (tr.length ? `<div class="sec"><p class="kicker muted">Trilhas</p><div style="display:flex;flex-direction:column;gap:10px">${tr.map(t => `<button data-a="trilha" data-id="${esc(t.id)}" style="all:unset;cursor:pointer;border-radius:24px;background:var(--acc);color:#fff;padding:18px;display:flex;align-items:center;gap:14px"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="disp" style="font-size:24px;font-weight:700">${esc(t.nome)}</span><span class="small" style="opacity:.85">${esc(t.para || "")} · ${plural(t.itens.filter(byId).length, "livro", "livros")}</span></span><span style="width:44px;height:44px;border-radius:22px;background:var(--lime);color:#1F0B3D;display:flex;align-items:center;justify-content:center;flex:none">${svg(UI.next, "i")}</span></button>`).join("")}</div></div>` : "")
     + (L.length ? `<div class="sec"><p class="kicker muted">Livros · ${L.length}</p><div class="card list">${L.slice(0, 60).map(bookRow).join("")}</div></div>` : "");
 }
 
@@ -483,7 +512,7 @@ function adicionarView() {
   ${buscaAddRes(d)}
   <button class="link" data-a="amao" style="display:block;margin:10px auto 0">Não achei: preencher à mão</button></div>`;
   const destino = `<div class="field">Status<div class="seg">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="ast" data-st="${x}" aria-pressed="${x === "Tenho" ? d.tem !== false && d.st !== "Quero" : (d.st || "") === x}">${x}</button>`).join("")}</div></div>
-  <div class="field">Projeto<div class="chips" style="flex-wrap:wrap">${P.map(p => `<button class="chip pj" style="--c:${esc(p.cor)}" data-a="aproj" data-id="${esc(p.id)}" aria-pressed="${d.proj === p.id}">${esc(p.nome)}</button>`).join("")}<button class="chip" data-a="aproj" data-id="" aria-pressed="${!d.proj}">Nenhum</button></div></div>
+  <div class="field">Projeto<div class="chips" style="flex-wrap:wrap">${P.map(p => `<button class="chip pj" style="${vc(p.cor)}" data-a="aproj" data-id="${esc(p.id)}" aria-pressed="${d.proj === p.id}">${esc(p.nome)}</button>`).join("")}<button class="chip" data-a="aproj" data-id="" aria-pressed="${!d.proj}">Nenhum</button></div></div>
   ${d.proj ? `<label class="field">Categoria no projeto (opcional)<input type="text" id="a-cat" maxlength="80" list="a-cats" value="${esc(d.cat || "")}" placeholder="Escolha ou escreva uma nova"><datalist id="a-cats">${cats.map(c => `<option value="${esc(c)}"></option>`).join("")}</datalist></label>` : ""}
   <button class="btn wide" style="min-height:56px;font-size:17px" data-a="saveadd">Adicionar à biblioteca</button>`;
   return `${cab}<button class="link" data-a="avoltar">← Voltar para a busca</button>
@@ -561,9 +590,9 @@ function lvAbre(id) {
 function lvFecha() { if (!LV) return; const id = LV.id; LV = null; lvMostra(); const f = [...document.querySelectorAll('[data-a="lvabre"]')].find(x => x.dataset.id === id); if (f) f.focus(); }
 function lvLe() { if (!LV) return; const t = $("#lv-ti"), a = $("#lv-au"); if (t) LV.ti = t.value; if (a) LV.au = a.value; document.querySelectorAll("[data-nova]").forEach(i => { LV.nova[i.dataset.nova] = i.value; }); }
 function lvPrevia() {
-  const b = byId(LV.id), c = LV.capaCor || (proj(LV.projs[0]) || {}).cor || "#5E5873";
+  const b = byId(LV.id);
   const url = LV.capaCor ? "" : safeImg(LV.capaImg) || (LV.capaMudou ? "" : capaDe(b));
-  return `<span class="cover" style="--c:${esc(c)};width:92px;height:134px;font-size:14px;flex:none">${url ? `<img src="${esc(url)}" alt="">` : `<span class="ct"><small>${esc(String(LV.au).split(/[,;(]/)[0])}</small><b>${esc(LV.ti)}</b></span>`}</span>`;
+  return `<span class="cover" style="width:92px;height:138px;flex:none">${url ? `<img src="${esc(url)}" alt="">` : arteCapa(LV.id, LV.ti, LV.au, LV.capaCor)}</span>`;
 }
 function lvMostra() {
   let w = $("#lvw"); if (!w) { w = document.createElement("div"); w.id = "lvw"; document.body.appendChild(w); }
@@ -580,7 +609,7 @@ function lvMostra() {
   <label class="field">Título<input type="text" id="lv-ti" maxlength="200" value="${esc(LV.ti)}"></label>
   <label class="field">Autoria<input type="text" id="lv-au" maxlength="200" value="${esc(LV.au)}"></label>
   <span style="font-weight:700">Em quais projetos?</span>
-  <div style="display:flex;flex-wrap:wrap;gap:8px">${projetos().map(p => `<button class="chip pj" data-a="lvproj" data-v="${esc(p.id)}" aria-pressed="${LV.projs.includes(p.id)}" style="--c:${esc(p.cor)}">${esc(p.nome)}</button>`).join("")}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">${projetos().map(p => `<button class="chip pj" data-a="lvproj" data-v="${esc(p.id)}" aria-pressed="${LV.projs.includes(p.id)}" style="${vc(p.cor)}">${esc(p.nome)}</button>`).join("")}</div>
   ${projetos().filter(p => LV.projs.includes(p.id) && p.org === "cat").map(p => `<label class="field">Categoria em ${esc(p.nome)}<select data-lvcat="${esc(p.id)}">${cats(p.id).map(c => `<option${LV.nova[p.id] === undefined && LV.cat[p.id] === c ? " selected" : ""}>${esc(c)}</option>`).join("")}<option value="__nova"${LV.nova[p.id] !== undefined ? " selected" : ""}>+ Nova categoria…</option></select></label>${LV.nova[p.id] !== undefined ? `<input type="text" data-nova="${esc(p.id)}" maxlength="60" value="${esc(LV.nova[p.id])}" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria">` : ""}`).join("")}
   <button class="btn wide" data-a="lvsalva">Salvar</button></div></div><input type="file" id="lv-file" accept="image/*" hidden>`;
   $(".sheet", w).scrollTop = topo;
@@ -693,13 +722,13 @@ function perfilView() {
   const estante = `<div class="card" style="padding:16px 18px"><div class="between" style="align-items:baseline"><span><b class="disp" style="font-size:34px">${naoLidos.length}</b> <span class="muted small">${naoLidos.length === 1 ? "livro seu ainda não lido" : "livros seus ainda não lidos"}</span></span>${naoLidos.length > 4 ? `<button class="link" data-a="go" data-r="estante">Ver todos</button>` : ""}</div>${naoLidos.length ? `<div class="list" style="margin-top:6px">${naoLidos.slice(0, 4).map(bookRow).join("")}</div>` : `<p class="small muted" style="margin:8px 0 0">Tudo o que você tem já foi lido. Ou ainda não marcou “Tenho” nos seus livros.</p>`}</div>`;
   const stat = (n, t, cor) => `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px"><b class="disp" style="font-size:34px${cor ? ";color:" + cor : ""}">${n}</b><span class="small muted" style="text-align:center">${t}</span></div>`;
   return `<div class="pcover" style="${pf.capa ? `background-image:url('${esc(safeImg(pf.capa))}')` : ""}"><button class="iconbtn" data-a="pfimg" data-k="capa" aria-label="Trocar capa" title="Trocar capa" style="position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:rgb(27 18 56/.45);border:0;color:#fff">${svg(UI.camera)}</button><input type="file" id="pffile" accept="image/*" hidden></div>
-  <div class="phead"><div class="avwrap"><div class="avatar big" style="${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(120, "#C9F05C", "#1B1238", "#6D3DF2")}</div><button class="avcam" data-a="pfimg" data-k="foto" aria-label="Trocar foto" title="Trocar foto">${svg(UI.camera, "i")}</button></div>
+  <div class="phead"><div class="avwrap"><div class="avatar big" style="${pf.foto ? `background-image:url('${esc(safeImg(pf.foto))}')` : ""}">${pf.foto ? "" : logo(120, "#FFB81C", "#1F0B3D", "#6D3DF2")}</div><button class="avcam" data-a="pfimg" data-k="foto" aria-label="Trocar foto" title="Trocar foto">${svg(UI.camera, "i")}</button></div>
     <div class="pact"><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="perfil-editar">Editar perfil</button><button class="btn ghost" style="min-height:42px;font-size:14px" data-a="go" data-r="config">${svg(UI.gear, "i")} Configurações</button></div>
     <div class="pinfo"><h1 class="disp" style="font-size:32px">${esc(pf.nome)}</h1>${pf.usuario ? `<p class="muted" style="margin:4px 0 0">${esc(pf.usuario)}</p>` : ""}${pf.bio ? `<p style="margin:8px 0 0;max-width:560px">${esc(pf.bio)}</p>` : ""}</div></div>
   ${syncMsg ? offline() : ""}
   <div class="card pstats">${stat(la.length, `lidos em ${ANO}${meta && pf.mostrarMeta ? ` · meta ${meta}` : ""}`)}${stat(P.length, "projetos ativos")}${stat(lendo, "lendo agora", "var(--acc)")}${stat(quero().length, "na lista de compras")}</div>
   ${meta && pf.mostrarMeta ? `<div style="margin-top:10px"><span class="bar" style="height:10px"><i style="width:${Math.min(100, la.length / meta * 100)}%;background:var(--lime)"></i></span><p class="small muted" style="margin:6px 0 0">${la.length} de ${meta} livros da meta de ${ANO}</p></div>` : ""}
-  <div class="wide2 pwide"><div class="sec"><div class="sec-h"><h2>Projetos ativos</h2></div><div class="pgrid">${P.map(p => { const L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" class="card" style="overflow:hidden;padding:0;text-align:left;color:var(--ink);display:flex;flex-direction:column"><span style="height:92px;width:100%;background:${esc(p.cor)};display:flex;align-items:center;justify-content:center"><span class="picon" style="--c:transparent;width:64px;height:64px">${psvg(p.icone)}</span></span><span style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;width:100%"><b class="disp" style="font-size:clamp(15px,1.2vw,18px);font-weight:700;overflow-wrap:anywhere">${esc(p.nome)}</b><span class="bar" style="height:6px"><i style="width:${L.length ? c.Lido / L.length * 100 : 0}%;background:${esc(p.cor)}"></i></span><span class="small muted">${c.Lido} de ${L.length} lido${L.length === 1 ? "" : "s"}</span></span></button>`; }).join("")}</div></div>
+  <div class="wide2 pwide"><div class="sec"><div class="sec-h"><h2>Projetos ativos</h2></div><div class="pgrid">${P.map(p => { const L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" class="card" style="overflow:hidden;padding:0;text-align:left;color:var(--ink);display:flex;flex-direction:column"><span style="height:92px;width:100%;background:${esc(p.cor)};display:flex;align-items:center;justify-content:center"><span class="picon" style="--c:transparent;--cf:${tinta(p.cor)};width:64px;height:64px">${psvg(p.icone)}</span></span><span style="padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;width:100%"><b class="disp" style="font-size:clamp(15px,1.2vw,18px);font-weight:700;overflow-wrap:anywhere">${esc(p.nome)}</b><span class="bar" style="height:6px"><i style="width:${L.length ? c.Lido / L.length * 100 : 0}%;background:${esc(p.cor)}"></i></span><span class="small muted">${c.Lido} de ${L.length} lido${L.length === 1 ? "" : "s"}</span></span></button>`; }).join("")}</div></div>
   <div class="sec"><div class="sec-h"><h2>Lidos em ${ANO} por projeto</h2></div><div class="card" style="padding:18px;display:flex;flex-direction:column;gap:14px">${porP.map(({ p, n }) => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center"><span class="small" style="font-weight:700">${esc(p.nome)}</span><span class="bar" style="height:12px"><i style="width:${n / max * 100}%;background:${esc(p.cor)}"></i></span><b style="text-align:right">${n}</b></div>`).join("")}${fora ? `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:10px;align-items:center"><span class="small" style="font-weight:700">Sem projeto</span><span class="bar" style="height:12px"><i style="width:${fora / max * 100}%;background:var(--mut)"></i></span><b style="text-align:right">${fora}</b></div>` : ""}</div></div></div>
   <div class="wide2 pst"><div class="sec"><div class="sec-h"><h2>Lidos por mês em ${ANO}</h2></div>${grafMes}</div><div class="sec"><div class="sec-h"><h2>Na estante, sem ler</h2><button class="link" data-a="go" data-r="fisica">Ver estante física</button></div>${estante}</div></div>
   ${ult || em ? `<div class="sec"><div class="sec-h"><h2>Marcos</h2></div><div class="grid2 lg">${ult ? `<button class="dark" data-a="livro" data-id="${esc(ult.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;border:0"><span class="small" style="font-weight:700;color:var(--lime)">${esc(fmtD(S.est[ult.id].fim))}</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(ult.ti)}</span><span class="small" style="opacity:.75">Última leitura concluída</span></button>` : ""}${em ? `<button class="card" data-a="trilha" data-id="${esc(em.t.id)}" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--acc)">Trilha em andamento</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${esc(em.t.nome)}</span><span class="small muted">${em.lid} de ${em.it.length} lidos</span></button>` : ""}<button class="card" data-a="go" data-r="compras" style="text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--ink)"><span class="small" style="font-weight:700;color:var(--pink)">Compras</span><span class="disp" style="font-size:22px;font-weight:700;line-height:1.05">${quero().length} na lista</span><span class="small muted">Agrupados por editora</span></button></div></div>` : ""}`;
@@ -707,14 +736,14 @@ function perfilView() {
 function perfilEditar() {
   const pf = perfil(), D = V.draftPf || (V.draftPf = { ...pf });
   return `${formBar("Editar perfil", "saveperfil")}<div class="narrow">
-  <div style="position:relative;margin-top:10px"><button data-a="pickimg" data-k="capa" style="width:100%;height:150px;border-radius:24px;border:0;background:#2A2050 center/cover no-repeat;color:#B9B0D6;font-size:13px;${D.capa ? `background-image:url('${esc(safeImg(D.capa))}')` : ""}">${D.capa ? "" : "Toque para escolher a capa"}</button>
-  <button data-a="pickimg" data-k="foto" class="avatar" aria-label="Trocar foto" style="position:absolute;left:18px;bottom:-40px;width:88px;height:88px;${D.foto ? `background-image:url('${esc(safeImg(D.foto))}')` : ""}">${D.foto ? "" : logo(80, "#C9F05C", "#1B1238", "#6D3DF2")}</button></div>
+  <div style="position:relative;margin-top:10px"><button data-a="pickimg" data-k="capa" style="width:100%;height:150px;border-radius:24px;border:0;background:#2A2050 center/cover no-repeat;color:#CFB8FF;font-size:13px;${D.capa ? `background-image:url('${esc(safeImg(D.capa))}')` : ""}">${D.capa ? "" : "Toque para escolher a capa"}</button>
+  <button data-a="pickimg" data-k="foto" class="avatar" aria-label="Trocar foto" style="position:absolute;left:18px;bottom:-40px;width:88px;height:88px;${D.foto ? `background-image:url('${esc(safeImg(D.foto))}')` : ""}">${D.foto ? "" : logo(80, "#FFB81C", "#1F0B3D", "#6D3DF2")}</button></div>
   <div class="row imgacts">${D.foto ? `<button class="link" data-a="ajustaimg" data-k="foto">Ajustar foto</button><button class="link" data-a="rmimg" data-k="foto">Remover foto</button>` : ""}${D.capa ? `<button class="link" data-a="ajustaimg" data-k="capa">Ajustar capa</button><button class="link" data-a="rmimg" data-k="capa">Remover capa</button>` : ""}</div>
   <div style="display:flex;flex-direction:column;gap:14px;margin-top:${D.foto || D.capa ? 6 : 50}px">
   <label class="field">Nome<input type="text" id="pf-nome" maxlength="60" value="${esc(D.nome)}"></label>
   <label class="field">Usuário<input type="text" id="pf-usuario" maxlength="40" value="${esc(D.usuario)}" placeholder="@seunome"></label>
   <label class="field">Sobre você<textarea id="pf-bio" maxlength="240">${esc(D.bio)}</textarea></label>
-  <div class="dark" style="padding:16px;display:flex;flex-direction:column;gap:8px"><span class="kicker" style="color:var(--lime)">Meta de ${ANO}</span><div class="between"><button class="iconbtn" data-a="meta" data-d="-1" aria-label="Diminuir meta" style="background:none;border:1.5px solid #3A2F63;color:inherit;font-size:22px;width:48px;height:48px">−</button><span style="display:flex;flex-direction:column;align-items:center"><b class="disp" style="font-size:48px">${+D.meta || "—"}</b><span class="small" style="opacity:.75">livros no ano</span></span><button class="iconbtn" data-a="meta" data-d="1" aria-label="Aumentar meta" style="background:var(--lime);border:0;color:#1B1238;font-size:22px;width:48px;height:48px">+</button></div><span class="small" style="opacity:.75;text-align:center">Até agora: ${lidosAno().length} lidos em ${ANO}.</span></div>
+  <div class="dark" style="padding:16px;display:flex;flex-direction:column;gap:8px"><span class="kicker" style="color:var(--lime)">Meta de ${ANO}</span><div class="between"><button class="iconbtn" data-a="meta" data-d="-1" aria-label="Diminuir meta" style="background:none;border:1.5px solid #5B3A94;color:inherit;font-size:22px;width:48px;height:48px">−</button><span style="display:flex;flex-direction:column;align-items:center"><b class="disp" style="font-size:48px">${+D.meta || "—"}</b><span class="small" style="opacity:.75">livros no ano</span></span><button class="iconbtn" data-a="meta" data-d="1" aria-label="Aumentar meta" style="background:var(--lime);border:0;color:#1F0B3D;font-size:22px;width:48px;height:48px">+</button></div><span class="small" style="opacity:.75;text-align:center">Até agora: ${lidosAno().length} lidos em ${ANO}.</span></div>
   <div class="card between" style="padding:14px 16px"><b style="font-size:15px">Mostrar a meta no perfil</b><button class="toggle" role="switch" data-a="mostrameta" aria-checked="${!!D.mostrarMeta}" aria-label="Mostrar a meta no perfil"></button></div>
   <input type="file" id="imgfile" accept="image/*" hidden></div></div>`;
 }
@@ -764,9 +793,9 @@ function keepPf() { if (!V.draftPf) V.draftPf = { ...perfil() }; const D = V.dra
 /* ---------- projetos: novo e editar ---------- */
 function projetoForm(pid) {
   const p0 = pid ? proj(pid) : null; if (pid && !p0) return notFound();
-  const D = V.draftPj && V.draftPj._for === (pid || "") ? V.draftPj : (V.draftPj = { _for: pid || "", nome: p0 ? p0.nome : "", sub: p0 ? p0.sub || "" : "", cor: p0 ? p0.cor : "#F28C28", icone: p0 ? p0.icone : "livro", org: p0 ? p0.org || "cat" : "cat" });
+  const D = V.draftPj && V.draftPj._for === (pid || "") ? V.draftPj : (V.draftPj = { _for: pid || "", nome: p0 ? p0.nome : "", sub: p0 ? p0.sub || "" : "", cor: p0 ? p0.cor : "#FF9CCB", icone: p0 ? p0.icone : "livro", org: p0 ? p0.org || "cat" : "cat" });
   return `${formBar(pid ? "Editar projeto" : "Novo projeto", "saveprojeto", pid ? "Salvar" : "Criar")}<div class="narrow">
-  <div style="margin-top:10px;border-radius:28px;background:${esc(D.cor)};color:#fff;padding:20px;position:relative;overflow:hidden;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end">${psvg(D.icone, "bgicon")}<span class="kicker" style="position:relative;opacity:.85">Prévia</span><span class="disp" style="position:relative;font-size:36px">${esc(D.nome || "Nome do projeto")}</span></div>
+  <div style="margin-top:10px;border-radius:28px;${vc(D.cor)};background:var(--c);color:var(--cf);padding:20px;position:relative;overflow:hidden;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end">${psvg(D.icone, "bgicon")}<span class="kicker" style="position:relative;opacity:.85">Prévia</span><span class="disp" style="position:relative;font-size:36px">${esc(D.nome || "Nome do projeto")}</span></div>
   <div style="display:flex;flex-direction:column;gap:14px;margin-top:18px">
   <label class="field">Nome<input type="text" id="pj-nome" maxlength="40" value="${esc(D.nome)}" placeholder="Ex.: Moradia e cidade"></label>
   <label class="field">Descrição<input type="text" id="pj-sub" maxlength="140" value="${esc(D.sub)}" placeholder="Do que trata este projeto"></label>
@@ -787,7 +816,7 @@ function configView() {
   <div class="sec"><p class="kicker muted">Livros</p><div class="card" style="padding:2px 16px">${row("capas", UI.img, "Capas automáticas", "Pelo ISBN da sua edição ou pelo título", `<span class="toggle" role="switch" aria-checked="${PREF.capas}"></span>`)}${row("go\" data-r=\"marcar-tenho", UI.check, "Marcar lidos como “Tenho”", (() => { const k = lidosSemTenho().length; return k ? plural(k, "livro lido ainda sem “Tenho”", "livros lidos ainda sem “Tenho”") : "Todos os lidos já estão marcados"; })())}</div></div>
   <div class="sec"><p class="kicker muted">Seus dados</p><div class="card" style="padding:2px 16px">${row("go\" data-r=\"apagados", UI.trash, "Apagados", (n => n ? plural(n, "item para restaurar", "itens para restaurar") : "Nada apagado")(APAGADOS.reduce((n, g) => n + g.lista().length, 0)))}${row("export", UI.down, "Baixar backup", "Arquivo .json com tudo")}${row("import", UI.up, "Importar backup", "Aceita o .json deste app")}${row("csv", UI.copy, "Copiar tudo (CSV)", "Para colar numa planilha")}</div></div>
   <div class="sec"><p class="kicker muted">Aparelho</p><div class="card" style="padding:2px 16px"><button class="setrow" data-a="logout" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.out)}</span><span class="t"><b>Sair deste aparelho</b><span>Apaga a sessão, o cache e as mudanças não enviadas daqui</span></span></button><button class="setrow" data-a="sairtodos" style="color:#C2185B"><span class="ic" style="color:#C2185B">${svg(UI.lock)}</span><span class="t"><b>Sair de todos os aparelhos</b><span>Encerra a sessão no celular e no computador. Vai pedir a senha de novo.</span></span></button></div></div>
-  <p class="small muted" style="text-align:center;margin-top:20px">Pinakes · versão 2.0</p><input type="file" id="imp" accept=".json,application/json" hidden></div>`;
+  <p class="small muted" style="text-align:center;margin-top:20px">Pinakes · versão 3.0</p><input type="file" id="imp" accept=".json,application/json" hidden></div>`;
 }
 
 /* ---------- cursos ----------
@@ -811,11 +840,11 @@ const limpaLink = v => { const x = String(v || "").trim(); if (!x) return ""; co
 
 function cursoCard(c) {
   const A = aulasDe(c), ok = A.filter(a => a.ok).length, px = A.findIndex(a => !a.ok), p = proj(c.proj);
-  return `<button class="card ccard" data-a="go" data-r="curso" data-id="${esc(c.id)}"><span class="between"><span class="cproj" style="--c:${esc(corProj(c.proj))}">${esc(p ? p.nome : "Sem projeto")}</span>${A.length ? `<span class="small muted">${ok} de ${plural(A.length, "aula", "aulas")}</span>` : ""}</span>
+  return `<button class="card ccard" data-a="go" data-r="curso" data-id="${esc(c.id)}"><span class="between"><span class="cproj" style="${vc(corProj(c.proj))}">${esc(p ? p.nome : "Sem projeto")}</span>${A.length ? `<span class="small muted">${ok} de ${plural(A.length, "aula", "aulas")}</span>` : ""}</span>
   <b class="disp" style="font-size:24px;font-weight:700;line-height:1.1;overflow-wrap:anywhere">${esc(c.nome)}</b>${A.length ? `<span class="bar"><i style="width:${ok / A.length * 100}%;background:${esc(corProj(c.proj))}"></i></span>` : ""}
   <span class="small muted" style="overflow-wrap:anywhere">${px >= 0 ? `Próxima: aula ${px + 1}, ${esc(A[px].n)}` : A.length ? "Todas as aulas feitas" : esc(c.quem || "Sem aulas cadastradas")}</span></button>`;
 }
-const muralBotao = () => { const n = mural().length; return `<button class="dark muralbt" data-a="go" data-r="mural"><svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true"><rect x="2" y="2" width="38" height="28" rx="3" fill="#F0EEE9" stroke="#9D7BFF" stroke-width="4"></rect><rect x="24" y="20" width="38" height="28" rx="3" fill="#F0EEE9" stroke="#E0527E" stroke-width="4"></rect><path d="M32 29h16M32 35h10" stroke="#1B1238" stroke-width="2.4" stroke-linecap="round"></path><circle cx="53" cy="39" r="4" fill="#C9F05C" stroke="#1B1238" stroke-width="1.6"></circle></svg><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b class="disp" style="font-size:22px;font-weight:700;line-height:1.1">Mural de diplomas</b><span class="small" style="opacity:.8">${n ? plural(n, "curso concluído", "cursos concluídos") : "Nenhum diploma ainda"}</span></span>${svg(UI.next, "i")}</button>`; };
+const muralBotao = () => { const n = mural().length; return `<button class="dark muralbt" data-a="go" data-r="mural"><svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true"><rect x="2" y="2" width="38" height="28" rx="3" fill="#FFFFFF" stroke="#9D7BFF" stroke-width="4"></rect><rect x="24" y="20" width="38" height="28" rx="3" fill="#FFFFFF" stroke="#FF4B2B" stroke-width="4"></rect><path d="M32 29h16M32 35h10" stroke="#1F0B3D" stroke-width="2.4" stroke-linecap="round"></path><circle cx="53" cy="39" r="4" fill="#FFB81C" stroke="#1F0B3D" stroke-width="1.6"></circle></svg><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b class="disp" style="font-size:22px;font-weight:700;line-height:1.1">Mural de diplomas</b><span class="small" style="opacity:.8">${n ? plural(n, "curso concluído", "cursos concluídos") : "Nenhum diploma ainda"}</span></span>${svg(UI.next, "i")}</button>`; };
 function cursosView() {
   const C = cursos(), g = k => C.filter(c => (c.estado || "fazendo") === k);
   const linha = c => `<button class="setrow" data-a="go" data-r="curso" data-id="${esc(c.id)}"><i style="width:12px;height:12px;border-radius:4px;flex:none;background:${esc(corProj(c.proj))}"></i><span class="t"><b style="overflow-wrap:anywhere">${esc(c.nome)}</b><span>${esc([c.quem, (proj(c.proj) || {}).nome].filter(Boolean).join(" · "))}</span></span>${svg(UI.next, "i")}</button>`;
@@ -837,9 +866,9 @@ function cursoView(id) {
   const f0 = (V.cnf || {})[id], f = f0 !== undefined && chaves.includes(f0) ? f0 : "*", aulaOk = n => A.some(a => a.id === n.aula) ? n.aula : "";
   const NV = f === "*" ? N : N.filter(n => aulaOk(n) === f), L = (c.livros || []).map(byId).filter(Boolean), D = diplomas().find(x => x.curso === id);
   const chip = (v, n) => `<button class="chip" data-a="cnfiltro" data-id="${esc(id)}" data-v="${esc(v)}" aria-pressed="${f === v}">${n}</button>`;
-  return `<div class="hero" style="--c:${esc(corProj(c.proj))}"><div class="between"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="iconbtn" data-a="go" data-r="curso-editar" data-id="${esc(id)}" aria-label="Editar curso">${svg(UI.edit)}</button></div>
+  return `<div class="hero" style="${vc(corProj(c.proj))}"><div class="between"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="iconbtn" data-a="go" data-r="curso-editar" data-id="${esc(id)}" aria-label="Editar curso">${svg(UI.edit)}</button></div>
     <h1 class="disp" style="font-size:40px;margin-top:18px;overflow-wrap:anywhere">${esc(c.nome)}</h1><p style="margin:8px 0 0;font-size:15px">${esc([c.quem, p && p.nome, (ESTADOS.find(e => e[0] === c.estado) || ESTADOS[1])[1]].filter(Boolean).join(" · "))}</p>
-    ${safeUrl(c.link) ? `<a class="btn" href="${esc(safeUrl(c.link))}" target="_blank" rel="noopener noreferrer" style="margin-top:16px;min-height:44px;font-size:14px;background:#F0EEE9;color:#1B1238">Abrir site do curso</a>` : ""}</div>
+    ${safeUrl(c.link) ? `<a class="btn" href="${esc(safeUrl(c.link))}" target="_blank" rel="noopener noreferrer" style="margin-top:16px;min-height:44px;font-size:14px;background:#FFFFFF;color:#1F0B3D">Abrir site do curso</a>` : ""}</div>
   ${syncMsg ? offline() : ""}<div class="wide2"><div><div class="sec"><div class="sec-h"><h2>Aulas</h2>${A.length ? `<b style="color:var(--acc2)">${ok} de ${A.length}</b>` : ""}</div>
   ${A.length ? `<div class="card" style="padding:2px 16px">${vis.map(a => `<button class="setrow caula" data-a="caula" data-id="${esc(id)}" data-v="${esc(a.id)}" role="checkbox" aria-checked="${!!a.ok}"><span class="cbx">${svg(UI.check, "i")}</span><span class="t"><b style="overflow-wrap:anywhere">${A.indexOf(a) + 1}. ${esc(a.n)}</b></span></button>`).join("")}${A.length > 8 ? `<button class="link" data-a="caulas" data-id="${esc(id)}">${tudo ? "Mostrar menos" : `Ver todas as ${A.length} aulas`}</button>` : ""}</div>`
     : `<div class="card empty"><span class="muted">Nenhuma aula cadastrada.</span><button class="btn ghost" data-a="go" data-r="curso-editar" data-id="${esc(id)}">Adicionar aulas</button></div>`}</div>
@@ -855,7 +884,7 @@ function cursoView(id) {
 let FORM = null;
 const form = (chave, cria) => (FORM && FORM.chave === chave ? FORM : (FORM = { ...cria(), chave })).d;
 const campo = (rot, k, v, ex = "") => `<label class="field">${rot}<input type="text" id="f-${k}" data-f="${k}" value="${esc(v || "")}" ${ex}></label>`;
-const campoProj = d => `<div class="field">Projeto<div class="chips" style="flex-wrap:wrap">${projetos().map(p => `<button class="chip pj" style="--c:${esc(p.cor)}" data-a="fset" data-k="proj" data-v="${esc(p.id)}" aria-pressed="${d.proj === p.id}">${esc(p.nome)}</button>`).join("")}<button class="chip" data-a="fset" data-k="proj" data-v="" aria-pressed="${!proj(d.proj)}">Nenhum</button></div></div>`;
+const campoProj = d => `<div class="field">Projeto<div class="chips" style="flex-wrap:wrap">${projetos().map(p => `<button class="chip pj" style="${vc(p.cor)}" data-a="fset" data-k="proj" data-v="${esc(p.id)}" aria-pressed="${d.proj === p.id}">${esc(p.nome)}</button>`).join("")}<button class="chip" data-a="fset" data-k="proj" data-v="" aria-pressed="${!proj(d.proj)}">Nenhum</button></div></div>`;
 function cursoForm(id) {
   const c0 = id ? curso(id) : null; if (id && !c0) return notFound();
   const d = form("curso/" + (id || ""), () => ({ d: c0 ? { ...c0, estado: c0.estado || "fazendo", aulas: aulasDe(c0).map(a => ({ ...a })) } : { nome: "", quem: "", link: "", proj: "", estado: "fazendo", aulas: [], livros: [] } }));
@@ -887,17 +916,17 @@ function cursoLivros(id) {
 /* ---------- mural de diplomas ---------- */
 const DIMG = new Map(), dimgBusca = new Set(); // imagens grandes já baixadas nesta visita
 const imgDe = d => safeImg(DIMG.get(d.id)) || safeImg(d.thumb);
-const papel = (x, grande) => `<span class="papel${grande ? " grande" : ""}"><span class="small" style="color:#5E5873">Curso concluído</span><b class="disp">${esc(x.nome)}</b><span class="pe"><span><b>${esc(perfil().nome)}</b><br>${esc([x.fim ? fmtD(x.fim) : "", x.quem].filter(Boolean).join(" · "))}</span><svg width="44" height="50" viewBox="0 0 58 66" aria-hidden="true"><path d="M18 38l-6 26 17-9 17 9-6-26z" fill="#4B23B8"></path><circle cx="29" cy="25" r="24" fill="#C9F05C"></circle><path d="M19 25l7 7 13-14" fill="none" stroke="#1B1238" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></span>`;
+const papel = (x, grande) => `<span class="papel${grande ? " grande" : ""}"><span class="small" style="color:#5B4B78">Curso concluído</span><b class="disp">${esc(x.nome)}</b><span class="pe"><span><b>${esc(perfil().nome)}</b><br>${esc([x.fim ? fmtD(x.fim) : "", x.quem].filter(Boolean).join(" · "))}</span><svg width="44" height="50" viewBox="0 0 58 66" aria-hidden="true"><path d="M18 38l-6 26 17-9 17 9-6-26z" fill="#4B23B8"></path><circle cx="29" cy="25" r="24" fill="#FFB81C"></circle><path d="M19 25l7 7 13-14" fill="none" stroke="#1F0B3D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></span>`;
 function muralView() {
   const M = mural();
   return `${top("Mural de diplomas", { back: 1, backLabel: "Cursos", size: 38, right: M.length ? `<button class="btn ink" style="min-height:44px;font-size:14px" data-a="go" data-r="diploma-editar" data-id="novo">Enviar diploma</button>` : "" })}
-  ${M.length ? `<div class="mural">${M.map(x => { const u = x.d && imgDe(x.d); return `<button class="quadro" style="--c:${esc(x.cor)}" ${x.d ? `data-a="go" data-r="diploma" data-id="${esc(x.d.id)}"` : `data-a="go" data-r="curso" data-id="${esc(x.c.id)}"`} aria-label="Abrir ${esc(x.nome)}">${u ? `<img src="${esc(u)}" data-dimg="${esc(x.d.id)}" alt="">` : papel(x)}</button>`; }).join("")}</div>`
+  ${M.length ? `<div class="mural">${M.map(x => { const u = x.d && imgDe(x.d); return `<button class="quadro" style="${vc(x.cor)}" ${x.d ? `data-a="go" data-r="diploma" data-id="${esc(x.d.id)}"` : `data-a="go" data-r="curso" data-id="${esc(x.c.id)}"`} aria-label="Abrir ${esc(x.nome)}">${u ? `<img src="${esc(u)}" data-dimg="${esc(x.d.id)}" alt="">` : papel(x)}</button>`; }).join("")}</div>`
     : `<div class="card empty" style="margin-top:18px"><b class="disp">Nenhum diploma ainda</b><span class="muted">Envie o PDF ou a imagem do diploma, ou conclua um curso.</span><button class="btn" data-a="go" data-r="diploma-editar" data-id="novo">Enviar diploma</button></div>`}`;
 }
 function diplomaView(id) {
   const x = diploma(id); if (!x) return notFound(); const u = imgDe(x), c = curso(x.curso);
   return `${top(x.nome, { back: 1, backLabel: "Mural de diplomas", size: 34, right: `<button class="iconbtn" data-a="go" data-r="diploma-editar" data-id="${esc(id)}" aria-label="Editar diploma">${svg(UI.edit)}</button>`, sub: [x.quem, x.fim ? fmtD(x.fim) : "", (proj(x.proj) || {}).nome].filter(Boolean).join(" · ") })}
-  <div class="umdiploma"><div class="quadro grande" style="--c:${esc(corProj(x.proj))}">${u ? `<img src="${esc(u)}" data-dimg="${esc(id)}" alt="Diploma de ${esc(x.nome)}">` : papel(x, 1)}</div>
+  <div class="umdiploma"><div class="quadro grande" style="${vc(corProj(x.proj))}">${u ? `<img src="${esc(u)}" data-dimg="${esc(id)}" alt="Diploma de ${esc(x.nome)}">` : papel(x, 1)}</div>
   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px">${safeUrl(x.link) ? `<a class="btn" href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener noreferrer">Verificar diploma</a>` : ""}${x.img ? `<button class="btn ghost" data-a="dbaixa" data-id="${esc(id)}">Baixar imagem</button>` : `<button class="btn" data-a="go" data-r="diploma-editar" data-id="${esc(id)}">Enviar arquivo</button>`}${c ? `<button class="btn ghost" data-a="go" data-r="curso" data-id="${esc(c.id)}">Abrir curso</button>` : ""}<button class="btn danger" data-a="dapaga" data-id="${esc(id)}">Apagar</button></div></div>`;
 }
 function diplomaForm(id, cid) {
@@ -906,7 +935,7 @@ function diplomaForm(id, cid) {
   const d = form(`diploma/${id}/${cid || ""}`, () => ({ d: x0 ? { ...x0 } : { curso: c0 ? c0.id : "", nome: c0 ? c0.nome : "", quem: c0 ? c0.quem : "", proj: c0 ? c0.proj : "", fim: (c0 && c0.fim) || today(), link: "", thumb: "", img: 0 } }));
   const u = safeImg(d.nova) || (x0 ? imgDe(x0) : ""), C = cursos().filter(c => !usados.has(c.id));
   return `${formBar(x0 ? "Editar diploma" : "Enviar diploma", "savediploma")}<div class="narrow" style="display:flex;flex-direction:column;gap:16px;padding-top:10px">
-  <div class="quadro grande" style="--c:${esc(corProj(d.proj))}">${u ? `<img src="${esc(u)}"${d.nova || !x0 ? "" : ` data-dimg="${esc(id)}"`} alt="Prévia do diploma">` : `<span class="papel vazio">${V.dlendo ? "Abrindo o arquivo…" : "O diploma aparece aqui depois que você escolher o arquivo"}</span>`}</div>
+  <div class="quadro grande" style="${vc(corProj(d.proj))}">${u ? `<img src="${esc(u)}"${d.nova || !x0 ? "" : ` data-dimg="${esc(id)}"`} alt="Prévia do diploma">` : `<span class="papel vazio">${V.dlendo ? "Abrindo o arquivo…" : "O diploma aparece aqui depois que você escolher o arquivo"}</span>`}</div>
   <div><button class="btn lime wide" data-a="darquivo"${V.dlendo ? " disabled" : ""}>${u ? "Trocar arquivo" : "Escolher arquivo"}</button><p class="small muted" style="text-align:center;margin:8px 0 0">PDF, JPG ou PNG. Do PDF, entra a primeira página.</p><input type="file" id="d-file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf" hidden></div>
   ${C.length ? `<label class="field">Curso cadastrado<select id="f-curso" data-f="curso"><option value="">Nenhum (só o diploma)</option>${C.map(c => `<option value="${esc(c.id)}"${d.curso === c.id ? " selected" : ""}>${esc(c.nome)}</option>`).join("")}</select></label>` : ""}
   ${campo("Nome do curso", "nome", d.nome, 'maxlength="140"')}${campo("Quem emitiu", "quem", d.quem, 'maxlength="100" placeholder="Ex.: Coursera"')}
@@ -1040,32 +1069,24 @@ function estanteView() {
 }
 /* ---------- estante física ---------- */
 /* Mostra todo livro marcado como "Tenho" (campo tem), de frente, em prateleiras. Não cria coleção nova no banco. */
-V.fis = { q: "", f: "todos", g: "junto", sel: "" };
+V.fis = { q: "", f: "todos", sel: "" };
 const naEstante = () => all().filter(temOf).sort((a, b) => ((S.est[a.id] || {}).temEm || 0) - ((S.est[b.id] || {}).temEm || 0) || a.ti.localeCompare(b.ti, "pt"));
-/* Sem capa encontrada: capa colorida. A cor sai do id, então é sempre a mesma para o mesmo livro. */
-const CAPAS_COR = [["#6D3DF2", "#fff"], ["#C9F05C", "#1B1238"], ["#F9C9D8", "#1B1238"], ["#F28C28", "#1B1238"], ["#B5179E", "#fff"], ["#2F4FD8", "#fff"], ["#D62F4B", "#fff"], ["#1F7A61", "#fff"], ["#0E5C66", "#fff"], ["#4B3D7A", "#fff"]];
-const hashId = id => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const capaEst = (b, w = 98) => { const h = hashId(b.id), [c, f] = CAPAS_COR[h % CAPAS_COR.length], maior = Math.max(...String(b.ti).split(/[\s-]+/).map(x => x.length)), tam = Math.max(9, Math.min(15, (w - 22) / (maior * .58))).toFixed(1); return `<span class="cest" style="--ce:${c};--cf:${f};--ct:${tam}px">${cover(b, w, Math.round(w * 1.5) - h % 4 * 3)}</span>`; };
-const livroEst = b => { const s = stOf(b), p = s === "Lido" || s === "Lendo" ? s : ""; return `<div class="vao"><button data-a="fissel" data-id="${esc(b.id)}" aria-label="${esc([b.ti, b.au, p].filter(Boolean).join(", "))}">${capaEst(b)}${p ? pill(p) : ""}</button></div>`; };
-const vagaEst = `<div class="vao"><button class="vaga" data-a="colocar">${svg(UI.add, "i")}Colocar livro</button></div>`;
+const capaEst = (b, w = 98) => cover(b, w, Math.round(w * 1.5));
 function fisicaView() {
   const F = V.fis, L = naEstante(), nq = norm(F.q).trim(), falta = L.filter(b => stOf(b) !== "Lido").length;
   const acha = b => { const x = norm([b.ti, b.au, b.ed, (S.est[b.id] || {}).edicao, (S.est[b.id] || {}).isbn, b.isbn].join(" ")); return nq.split(/\s+/).every(w => x.includes(w)); };
   const M = nq ? L.filter(acha) : L.filter(b => F.f === "todos" || (stOf(b) === "Lido") === (F.f === "lidos"));
   const resp = nq ? `<div class="resp ${M.length ? "sim" : "nao"}" role="status"><i>${svg(M.length ? UI.check : UI.x, "i")}</i><span><b>${M.length ? "Sim, você tem" : "Não, você não tem"}</b><span>${M.length ? plural(M.length, "livro", "livros") + " na estante" : `“${esc(F.q.trim())}” não está na estante`}</span></span></div>${M.length ? "" : `<button class="btn wide" style="margin-top:12px" data-a="colocar" data-q="${esc(F.q.trim())}">Colocar na estante</button>`}` : "";
-  const chip = (a, v, n, on) => `<button class="${a === "fisf" ? "chip" : ""}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${n}</button>`;
-  let corpo;
-  if (!L.length && !nq) corpo = `<p class="muted" style="margin:18px 0 0">Passe o código de barras do primeiro livro e a estante começa a encher.</p><div class="prat">${vagaEst}</div>`;
-  else if (!nq && F.g === "projeto") corpo = projetos().map(p => [p.nome, p.cor, M.filter(b => projsOf(b).slice(-1)[0] === p.id)]).concat([["Sem projeto", "var(--mut)", M.filter(b => !proj(projsOf(b).slice(-1)[0]))]]).filter(x => x[2].length).map(([n, c, it]) => `<section><h2 class="prat-h"><i style="background:${esc(c)}"></i>${esc(n)} <span class="muted">${it.length}</span></h2><div class="prat">${it.map(livroEst).join("")}</div></section>`).join("");
-  else corpo = M.length || (!nq && F.f === "todos") ? `<div class="prat">${M.map(livroEst).join("")}${!nq && F.f === "todos" ? vagaEst : ""}</div>` : "";
-  if (!corpo && !nq) corpo = `<p class="muted" style="margin:18px 0 0">Nenhum livro neste filtro.</p>`;
+  const abas = [["todos", "Todos"], ["nao", "Não lidos"], ["lidos", "Lidos"]], ult = x => projsOf(x).filter(proj).slice(-1)[0];
+  const grupos = projetos().map(p => [p.nome, p.cor, roupaDe(p)[0], M.filter(b => ult(b) === p.id)]).concat([["Sem projeto", "#CFB8FF", "base", M.filter(b => !ult(b))]]).filter(x => x[3].length);
+  const corpo = grupos.map(([n, c, m, it]) => `<section class="faixa estante" style="${bloco(c)}"><div class="faixa-h"><h2 class="disp">${esc(n)}</h2><span>${plural(it.length, "livro", "livros")}</span></div><div class="rola">${it.map(b => capaBt(b, 122, "fissel", c)).join("")}</div>${menina(m)}</section>`).join("") || (nq ? "" : `<p class="dentro muted">${L.length ? "Nenhum livro neste filtro." : "Passe o código de barras do primeiro livro e a estante começa a encher."}</p>`);
   const b = F.sel && byId(F.sel), ed = b && ((S.est[b.id] || {}).edicao || (String(b.id).startsWith("X") ? b.ed : ""));
   const folha = b ? `<div class="sheet-ov" data-a="fisfecha"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(b.ti)}"><div class="row" style="gap:18px;align-items:flex-end">${capaEst(b)}<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px"><b class="disp" style="font-size:25px;line-height:1.05;overflow-wrap:anywhere">${esc(b.ti)}</b><span class="muted">${esc(b.au)}</span>${ed ? `<span class="muted small">${esc(ed)}</span>` : ""}<b class="small">${esc(projsOf(b).map(proj).filter(Boolean).map(p => p.nome).join(", ") || "Sem projeto")}</b></span></div>
     <button class="btn wide" data-a="livro" data-id="${esc(b.id)}">Abrir ficha do livro</button><button class="btn ghost wide" data-a="fistira" data-id="${esc(b.id)}">Não tenho mais este livro</button><button class="link" style="color:var(--mut)" data-a="fisfecha">Fechar</button></div></div>` : "";
-  return `${top("Estante física", { back: 1, backLabel: "Início", sub: L.length ? `${plural(L.length, "livro", "livros")} em casa, ${falta} ainda sem ler` : "Nenhum livro marcado como “Tenho” ainda", right: L.length ? `<button class="btn deskonly" data-a="colocar">${svg(UI.add, "i")} Colocar livro</button>` : "" })}
-  <div class="fisbar"><label class="search" style="border:2px solid var(--acc)">${svg(UI.buscar)}<span class="sr">Buscar nos livros que tenho</span><input id="fq" type="search" maxlength="120" value="${esc(F.q)}" placeholder="Já tenho este livro?" autocomplete="off"></label>
-  ${nq ? "" : `<div class="seg claro">${chip("fisg", "junto", "Tudo junto", F.g === "junto")}${chip("fisg", "projeto", "Por projeto", F.g === "projeto")}</div><div class="chips">${chip("fisf", "todos", "Todos", F.f === "todos")}${chip("fisf", "nao", "Não lidos", F.f === "nao")}${chip("fisf", "lidos", "Lidos", F.f === "lidos")}</div>`}</div>
-  ${resp}${corpo}${folha}`;
+  return `<div class="dentro">${top("Estante física", { sub: L.length ? `${plural(L.length, "livro", "livros")} dos seus projetos em casa, ${falta} ainda sem ler.` : "Nenhum livro marcado como “Tenho” ainda." })}
+  <div class="fisbar"><label class="search">${svg(UI.buscar)}<span class="sr">Buscar nos livros que tenho</span><input id="fq" type="search" maxlength="120" value="${esc(F.q)}" placeholder="Já tenho este livro?" autocomplete="off"></label>
+  ${nq ? "" : `<div class="seg">${abas.map(([k, n]) => `<button data-a="fisf" data-v="${k}" aria-pressed="${F.f === k}">${n}</button>`).join("")}</div>`}</div>${resp}</div>
+  ${corpo}<div class="dentro" style="padding-top:18px;padding-bottom:18px"><button class="btn ink wide" data-a="colocar">Colocar livro na estante</button></div>${folha}`;
 }
 function fechaLivro() { const id = V.fis.sel; V.fis.sel = ""; render(); const b = [...document.querySelectorAll('[data-a="fissel"]')].find(x => x.dataset.id === id); if (b) b.focus(); }
 function tiraDaEstante(b) { const e = S.est[b.id] || {}, p = { tem: false }; if (stOf(b) === "Tenho") p.status = ""; setEst(b.id, Object.assign({}, e, p)); }
@@ -1185,13 +1206,13 @@ const notFound = () => `${top("Não encontrado", { back: 1 })}<p class="muted">E
 /* ---------- shell ---------- */
 function sideHtml() {
   const r = TAB_OF[V.route[0]] || "inicio", P = projetos(), item = (k, ic, n) => `<button data-a="go" data-r="${k}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(ic, "i")}${n}</button>`;
-  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("fisica", UI.estante, "Estante física")}${item("cursos", UI.curso, "Cursos")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}<button data-a="tematroca">${svg(escuro() ? UI.sol : UI.moon, "i")}${escuro() ? "Tema claro" : "Tema escuro"}</button></nav>
-  <div class="plist"><span class="kicker muted" style="padding:0 12px 6px">Projetos</span>${P.map(p => `<button data-a="projeto" data-id="${esc(p.id)}" style="${V.route[0] === "projeto" && V.route[1] === p.id ? "background:var(--soft)" : ""}"><i style="--c:${esc(p.cor)}"></i>${esc(p.nome)}</button>`).join("")}<button data-a="go" data-r="projeto-novo" style="color:var(--mut)">+ Novo projeto</button></div>
+  return `<div class="brand">${logo(40)}<b class="disp">Pinakes</b></div><nav aria-label="Seções">${item("inicio", UI.inicio, "Início")}${item("buscar", UI.buscar, "Buscar")}${item("fisica", UI.estante, "Estante física")}${item("projetos", UI.projetos, "Projetos")}${item("cursos", UI.curso, "Cursos")}${item("perfil", UI.perfil, "Perfil")}${item("config", UI.gear, "Configurações")}<button data-a="tematroca">${svg(escuro() ? UI.sol : UI.moon, "i")}${escuro() ? "Tema claro" : "Tema escuro"}</button></nav>
+  <div class="plist"><span class="kicker muted" style="padding:0 12px 6px">Projetos</span>${P.map(p => `<button data-a="projeto" data-id="${esc(p.id)}" style="${V.route[0] === "projeto" && V.route[1] === p.id ? "background:var(--soft)" : ""}"><i style="${vc(p.cor)}"></i>${esc(p.nome)}</button>`).join("")}<button data-a="go" data-r="projeto-novo" style="color:var(--mut)">+ Novo projeto</button></div>
   <button class="btn lime wide" data-a="go" data-r="adicionar">${svg(UI.add, "i")} Adicionar livro</button>`;
 }
 function navHtml() {
-  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0 === "cursos" ? "inicio" : r0;
-  return [["inicio", "Início", UI.inicio], ["fisica", "Estante", UI.estante], ["adicionar", "Adicionar", UI.add], ["buscar", "Buscar", UI.buscar], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}<span>${n}</span></button>`).join("");
+  const r0 = TAB_OF[V.route[0]] || "inicio", r = r0 === "config" ? "perfil" : r0 === "cursos" || r0 === "buscar" ? "projetos" : r0;
+  return [["inicio", "Início", UI.inicio], ["fisica", "Estante", UI.estante], ["adicionar", "Adicionar", UI.add], ["projetos", "Projetos", UI.projetos], ["perfil", "Perfil", UI.perfil]].map(([k, n, d]) => `<button data-a="go" data-r="${k}" class="${k === "adicionar" ? "add" : ""}" aria-current="${r === (k === "adicionar" ? "add" : k) ? "page" : "false"}">${svg(d)}<span>${n}</span></button>`).join("");
 }
 function render() {
   document.body.classList.toggle("out", !V.auth);
@@ -1202,9 +1223,10 @@ function render() {
   if (r === "colocar" && $("#col-res")) { $("#col-res").innerHTML = colocarRes(); return; } // não refaz a tela: a câmera continua aberta
   const act = document.activeElement, keep = act && act.id && (act.tagName === "INPUT" || act.tagName === "TEXTAREA") ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const html = r === "projeto" ? projetoView(a) : r === "lista" ? listaView(a, b, c || "") : r === "livro" ? livroView(a) : r === "trilha" ? trilhaView(a) : r === "trilha-editar" ? trilhaEditor()
-    : r === "buscar" ? buscarView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
+    : r === "projetos" ? projetosView() : r === "buscar" ? buscarView() : r === "adicionar" ? adicionarView() : r === "perfil" ? perfilView()
     : r === "perfil-editar" ? perfilEditar() : r === "config" ? configView() : r === "projeto-novo" ? projetoForm("") : r === "projeto-editar" ? projetoForm(a) : r === "estante" ? estanteView() : r === "fisica" ? fisicaView() : r === "colocar" ? colocarView() : r === "marcar-tenho" ? marcarTenhoView() : r === "apagados" ? apagadosView() : r === "cursos" ? cursosView() : r === "curso" ? cursoView(a) : r === "curso-editar" ? cursoForm(a) : r === "curso-livros" ? cursoLivros(a) : r === "cnota" ? cnotaForm(a, b, c) : r === "mural" ? muralView() : r === "diploma" ? diplomaView(a) : r === "diploma-editar" ? diplomaForm(a, b) : inicio();
   document.body.classList.toggle("nomural", r === "mural");
+  document.body.classList.toggle("cheia", ["inicio", "projetos", "projeto", "livro", "fisica"].includes(r) || html.startsWith(`<section class="abre"`));
   if (r === "fisica") buscaCapasEstante();
   const draftNote = $("#n-txt") ? [$("#n-txt").value, $("#n-ref").value] : null;
   m.innerHTML = html;
@@ -1228,7 +1250,6 @@ document.addEventListener("click", async e => {
     case "back": return back();
     // estante física
     case "fisf": V.fis.f = d.v; return render();
-    case "fisg": V.fis.g = d.v; return render();
     case "fissel": V.fis.sel = d.id; render(); { const f = $(".sheet button"); if (f) f.focus(); } return;
     case "fisfecha": { if (e.target !== t && t.classList.contains("sheet-ov")) return; return fechaLivro(); }
     case "fistira": { const b0 = byId(d.id); V.fis.sel = ""; if (b0) tiraDaEstante(b0); return toast("Tirado da estante"); }
@@ -1317,13 +1338,15 @@ document.addEventListener("click", async e => {
     case "pjicone": keepPj(); V.draftPj.icone = d.v; return render();
     case "pjorg": keepPj(); V.draftPj.org = d.v; return render();
     case "saveprojeto": { keepPj(); const D = V.draftPj; if (!D.nome.trim()) return toast("Dê um nome ao projeto"); const pid = D._for || ("p" + Date.now().toString(36)); const old = S.projetos[pid] || {};
-      put("projetos", pid, { ...old, id: pid, nome: D.nome.trim().slice(0, 40), sub: D.sub.trim().slice(0, 140), cor: CORES.includes(D.cor) ? D.cor : "#6D3DF2", icone: PICON[D.icone] ? D.icone : "livro", org: ["cat", "autor", "nenhum"].includes(D.org) ? D.org : "cat", ts: old.ts || Date.now(), ord: old.ord ?? (proj(pid) || {}).ord ?? 50 + projetos().length });
+      put("projetos", pid, { ...old, id: pid, nome: D.nome.trim().slice(0, 40), sub: D.sub.trim().slice(0, 140), cor: /^#[0-9a-f]{6}$/i.test(D.cor) ? D.cor : "#6D3DF2", corEsc: old.corEsc || !proj(pid) || D.cor !== proj(pid).cor ? 1 : 0, icone: PICON[D.icone] ? D.icone : "livro", org: ["cat", "autor", "nenhum"].includes(D.org) ? D.org : "cat", ts: old.ts || Date.now(), ord: old.ord ?? (proj(pid) || {}).ord ?? 50 + projetos().length });
       V.draftPj = null; toast(D._for ? "Projeto salvo" : "Projeto criado"); if (D._for) return back(); history.replaceState(null, "", "#projeto/" + pid); V.route = ["projeto", pid]; return render(); }
     case "apagaprojeto": { const p0 = proj(d.id); if (!p0 || !await confirma("Apagar este projeto?", `“${p0.nome}” sai do app. Os livros e as trilhas continuam salvos. Você pode restaurar em Configurações, Apagados.`)) return;
       put("projetos", d.id, { ...(S.projetos[d.id] || {}), id: d.id, apagado: Date.now() }); V.draftPj = null; toast("Projeto apagado"); return go("inicio"); }
     case "restaura": { const g = APAGADOS.find(x => x.k === d.k); if (!g) return; g.volta(d.id); return toast("Restaurado"); }
     // configurações
     case "pfimg": { const k = d.k === "foto" ? "foto" : "capa", f = $("#pffile"); if (!f) return; f.value = ""; f.onchange = () => { const file = f.files[0]; if (!file) return; if (!/^image\//.test(file.type) || file.size > 25e6) return toast("Escolha uma imagem de até 25 MB"); abrirCorte(URL.createObjectURL(file), k, true, url => { put("perfil", "me", Object.assign({}, perfil(), { [k]: url })); toast(k === "foto" ? "Foto trocada" : "Capa trocada"); }); }; return f.click(); }
+    case "lendover": V.lendo = d.id; render(); return scrollTo({ top: 0, behavior: "smooth" });
+    case "marcapag": V.progAberto = true; go("livro", d.id); return setTimeout(() => { const n = $(".prog"); if (n) n.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" }); }, 120);
     case "progabre": V.progAberto = true; return render();
     case "pmodo": { setEst(d.id, { pmodo: d.v === "pct" ? "pct" : "pag" }); return; }
     case "usasug": { const e0 = S.est[d.id] || {}; if (e0.pagsSug) salvaProg(d.id, { pags: +e0.pagsSug }); return; }
@@ -1366,8 +1389,8 @@ document.addEventListener("input", e => {
   if (el.dataset && el.dataset.a === "prog" && el.type === "range") { const c = el.closest(".prog"); const b2 = c && c.querySelector(".disp"); if (b2) b2.textContent = el.value + "%"; const n = c && c.querySelector('input[type=number][data-k=pct]'); if (n) n.value = el.value; }
   if (el.id === "pj-nome") { keepPj(); const s = $(".disp", el.closest(".narrow")); if (s) s.textContent = el.value || "Nome do projeto"; }
 });
-document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.naturalWidth > 0 && t.naturalWidth < 4 && t.parentElement && t.parentElement.classList.contains("cover")) t.dispatchEvent(new Event("error")); }, true);
-document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && t.parentElement && t.parentElement.classList.contains("cover")) { const c = t.parentElement; t.remove(); c.insertAdjacentHTML("beforeend", `<span class="ci">${esc(c.dataset.l || "·")}</span>`); } }, true);
+document.addEventListener("load", e => { const t = e.target; if (t && t.tagName === "IMG" && t.naturalWidth > 0 && t.naturalWidth < 4 && t.parentElement && /cover|lente/.test(t.parentElement.className)) t.dispatchEvent(new Event("error")); }, true);
+document.addEventListener("error", e => { const t = e.target, c = t && t.tagName === "IMG" && t.parentElement; if (!c) return; if (c.classList.contains("cover")) { const d = c.dataset; t.remove(); if (!c.firstElementChild) c.innerHTML = arteCapa(d.i || d.t, d.t, d.u, "", d.m); } else if (c.classList.contains("lente")) t.remove(); }, true);
 document.addEventListener("keydown", e => { if (ED && e.key === "Escape") return edFecha(); if (ED && e.key === "Enter" && e.target.id === "ed-q") { e.preventDefault(); return edBusca(e.target.value); } if (e.key === "Escape" && V.fis.sel) return fechaLivro(); if (e.key === "Enter" && e.target.id === "col-q") { e.preventDefault(); return buscaColocar(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "a-q") { e.preventDefault(); keepDraft(); buscaLivros(e.target.value); } });
 document.addEventListener("change", e => {

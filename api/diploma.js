@@ -7,6 +7,7 @@ const MAX_IMG = 900_000; // a imagem já chega reduzida do aparelho
 
 export default async function handler(req, res) {
   cabecalhos(res);
+  if (!process.env.APP_PASSWORD) return res.status(500).json({ erro: "APP_PASSWORD não configurada na Vercel" });
   if (await bloqueado(req, res)) return;
   const sessao = await lerToken(req).catch(() => null);
   if (!sessao) {
