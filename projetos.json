@@ -784,6 +784,24 @@
    "tpp": {
     "inglesa": "F"
    }
+  },
+  "B09": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Base clássica"
+   }
+  },
+  "FE001": {
+   "projs": [
+    "feminismo",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Idade Média"
+   }
   }
  }
 }
