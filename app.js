@@ -44,7 +44,7 @@ const logo = size => `<img class="logo" src="/img/${size < 60 ? "icone-p" : "ico
 const tinta = c => { const l = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), y = .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; return 1.05 / (y + .05) >= 4.4 ? "#FFFFFF" : "#1F0B3D"; };
 const vc = c => "--c:" + esc(c) + ";--cf:" + tinta(c);
 /* Roupa da menina em cada projeto: desenho, cor de fundo e cor da roupa (que continua na seção de baixo). */
-const ROUPA = { antiguidade: ["louro", "#CFB8FF", "#FFFFFF"], shakespeare: ["shake", "#1A7A62", "#1F0B3D"], feminismo: ["fem", "#6D3DF2", "#FFB81C"], escritoras: ["escr", "#FF4B2B", "#6D3DF2"], russos: ["russo", "#FFB81C", "#6D3DF2"], inglesa: ["ingl", "#2F6BFF", "#FF4B2B"] };
+const ROUPA = { antiguidade: ["louro", "#CFB8FF", "#FFFFFF"], shakespeare: ["shake", "#1A7A62", "#1F0B3D"], feminismo: ["fem", "#6D3DF2", "#FFB81C"], escritoras: ["escr", "#FF4B2B", "#6D3DF2"], russos: ["russo", "#FFB81C", "#6D3DF2"], inglesa: ["ingl", "#2F6BFF", "#FF4B2B"], latina: ["lat", "#0FB5A6", "#FF4B2B"], brasileira: ["bra", "#B6E34B", "#6D3DF2"] };
 const roupaDe = p => !p ? ["base", "#6D3DF2", "#FFB81C"] : ROUPA[p.id] || (/russ/i.test(p.nome || "") ? ROUPA.russos : ["base", p.cor, String(p.cor).toUpperCase() === "#FFB81C" ? "#6D3DF2" : "#FFB81C"]);
 const menina = (qual, cls = "") => `<img class="menina ${cls}" src="/img/${qual}.svg" alt="" width="520" height="510">`;
 
