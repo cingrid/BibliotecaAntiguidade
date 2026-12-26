@@ -101,6 +101,10 @@ const tpOf = (b, pid) => (b.tpp && b.tpp[pid]) || b.tp || "F";
 /* cats: ordem fixa das categorias de um projeto (opcional); as que não estão na lista vão para o fim. */
 const ordemCats = (p, G) => { const i = k => { const n = (p.cats || []).indexOf(k); return n < 0 ? 999 : n; }; return p.cats ? G.sort((x, y) => i(x[0]) - i(y[0])) : G; };
 const catOf = (b, pid) => (b.trp && b.trp[pid]) || b.tr || "Sem categoria";
+/* Livros em leitura, do começado há menos tempo para o mais antigo. */
+const lendoDe = L => L.filter(b => stOf(b) === "Lendo").sort((a, b) => String((S.est[b.id] || {}).ini || "").localeCompare(String((S.est[a.id] || {}).ini || "")));
+/* Projeto com "epocas": o desenho da menina muda conforme a divisão do livro (sem livro, vale o que está em leitura). */
+const desenhoDe = (p, b) => { const D = roupaDe(p)[0]; if (!p || !p.epocas) return D; const x = b || lendoDe(livrosDe(p.id))[0]; return (x && p.epocas[catOf(x, p.id)]) || D; };
 /* A versão salva pela pessoa vale por cima da trilha que veio pronta (mesmo id). */
 const todasTrilhas = () => {
   const m = new Map(TRILHAS0.map(t => [t.id, { ...t, proj: t.proj || "antiguidade" }]));
@@ -316,14 +320,14 @@ function proximos(max = 8) {
   sem.forEach(x => { x.v = vez[x.t.proj] = (vez[x.t.proj] || 0) + 1; }); sem.sort((a, b) => a.v - b.v);
   return com.concat(sem).filter(x => !usados.has(x.nx.id) && usados.add(x.nx.id)).slice(0, max);
 }
-const mosaico = () => `<div class="mosaico">${projetos().map(p => { const R = roupaDe(p), L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" style="${bloco(p.cor)}"><b class="disp"${p.nome.length > 13 ? ` style="font-size:22px"` : ""}>${esc(p.nome)}</b><span>${c.Lido} de ${plural(L.length, "lido", "lidos")}</span>${menina(R[0])}</button>`; }).join("")}</div>`;
+const mosaico = () => `<div class="mosaico">${projetos().map(p => { const L = livrosDe(p.id), c = contar(L); return `<button data-a="projeto" data-id="${esc(p.id)}" style="${bloco(p.cor)}"><b class="disp"${p.nome.length > 13 ? ` style="font-size:22px"` : ""}>${esc(p.nome)}</b><span>${c.Lido} de ${plural(L.length, "lido", "lidos")}</span>${menina(desenhoDe(p))}</button>`; }).join("")}</div>`;
 function inicio() {
-  const L = dosProjetos().filter(b => stOf(b) === "Lendo").sort((a, b) => String((S.est[b.id] || {}).ini || "").localeCompare(String((S.est[a.id] || {}).ini || ""))), b = L.find(x => x.id === V.lendo) || L[0], X = proximos();
+  const L = lendoDe(dosProjetos()), b = L.find(x => x.id === V.lendo) || L[0], X = proximos();
   let topo;
   if (b) { const pr = progOf(b);
     /* a menina segura o livro, com a roupa e o adereço do projeto dele */
     const p = proj(projsOf(b).find(proj)), R = roupaDe(p), fundo = p ? p.cor : R[1];
-    topo = `<div class="palco segura" style="${bloco(fundo)};--roupa:${R[2]}"><h1 class="disp"${fundo === "#6D3DF2" ? ` style="color:#CFB8FF"` : ""}>Lendo agora</h1>${retrato(R[0], `<button class="namao" data-a="livro" data-id="${esc(b.id)}" aria-label="Abrir ${esc(b.ti)}">${cover(b, 124, 186, [fundo, R[2]])}${MAO("e")}${MAO("d")}</button>`)}</div>
+    topo = `<div class="palco segura" style="${bloco(fundo)};--roupa:${R[2]}"><h1 class="disp"${fundo === "#6D3DF2" ? ` style="color:#CFB8FF"` : ""}>Lendo agora</h1>${retrato(desenhoDe(p, b), `<button class="namao" data-a="livro" data-id="${esc(b.id)}" aria-label="Abrir ${esc(b.ti)}">${cover(b, 124, 186, [fundo, R[2]])}${MAO("e")}${MAO("d")}</button>`)}</div>
     <div class="fala" style="${bloco(R[2])}"><h2 class="disp"><button data-a="livro" data-id="${esc(b.id)}">${esc(b.ti)}</button></h2><p>${esc(b.au)}${(S.est[b.id] || {}).ini ? `, desde ${esc(fmtD(S.est[b.id].ini))}` : ""}</p>
     ${pr && pr.pct != null ? `<div><span class="bar"><i style="width:${pr.pct}%;background:currentColor"></i></span><p class="small" style="margin:6px 0 0">${esc(progTxt(pr))}</p></div>` : ""}
     <div class="grid2"><button class="btn ink" data-a="marcapag" data-id="${esc(b.id)}">Marcar página</button><button class="btn vazado" data-a="terminei" data-id="${esc(b.id)}">Terminei</button></div>
@@ -367,7 +371,7 @@ function projetoView(pid) {
   const R = roupaDe(p), abas = [["cat", p.org === "autor" ? "Autoria" : p.org === "nenhum" ? "Livros" : (p.catLabel || "Categorias")], ["tri", "Trilhas"], ["todos", "Todos"]].filter(x => !(p.org === "nenhum" && x[0] === "todos"));
   const FX = ["#6D3DF2", "#FF4B2B", "#FFB81C", "#1A7A62", "#FF9CCB", "#1F0B3D"].filter(c => c !== R[2]);
   const faixas = tab === "cat" && base.length ? ordemCats(p, [...grupos]).map(([k, it], i) => { const cc = contar(it); return `<section class="faixa" style="${bloco(FX[i % FX.length])}"><div class="faixa-h"><h2 class="disp">${esc(k)}</h2><button data-a="lista" data-p="${esc(pid)}" data-c="${esc(k)}" data-t="${esc(tipo)}" aria-label="Ver os ${it.length} de ${esc(k)}">Ver ${it.length}</button></div><p>${[`${cc.Lido} de ${plural(it.length, "lido", "lidos")}`, cc.Lendo && cc.Lendo + " lendo", cc.Tem && cc.Tem + " na estante"].filter(Boolean).join(", ")}</p><div class="rola">${it.slice(0, 14).map(b => capaBt(b, 122, "livro", FX[i % FX.length])).join("")}</div></section>`; }).join("") : "";
-  return `<section class="abre"><div class="palco" style="${bloco(p.cor)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="go" data-r="projeto-editar" data-id="${esc(pid)}">Editar</button></div><h1 class="disp baixo"${p.nome.length > 13 ? ` style="font-size:44px"` : ""}>${esc(p.nome)}</h1>${retrato(R[0])}</div>
+  return `<section class="abre"><div class="palco" style="${bloco(p.cor)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="go" data-r="projeto-editar" data-id="${esc(pid)}">Editar</button></div><h1 class="disp baixo"${p.nome.length > 13 ? ` style="font-size:44px"` : ""}>${esc(p.nome)}</h1>${retrato(desenhoDe(p))}</div>
   <div class="fala" style="${bloco(R[2])}"><p class="forte">${plural(L.length, "livro", "livros")}${p.sub ? ". " + esc(p.sub) : ""}</p><p>${plural(c.Lido, "lido", "lidos")}, ${c.Lendo} lendo, ${c.Tem} na estante, ${plural(T.length, "trilha", "trilhas")}</p>
   <div class="chips">${abas.map(([k, n]) => `<button class="chip" data-a="ptab" data-p="${esc(pid)}" data-v="${k}" aria-pressed="${tab === k}">${esc(n)}</button>`).join("")}</div></div></section>
   ${syncMsg ? `<div class="aviso">${offline()}</div>` : ""}${body ? `<div class="dentro" style="padding-top:4px;padding-bottom:22px">${body}</div>` : ""}${faixas}`;
@@ -444,7 +448,7 @@ function livroView(id) {
   const temTr = T.length || sobre.length || estudos.length;
   const secao = (k, titulo, corpo) => { const on = !!(V.sec || {})[k]; return `<div class="card dobra"><button data-a="dobra" data-v="${k}" aria-expanded="${on}"><span>${titulo}</span><span aria-hidden="true">${on ? "−" : "+"}</span></button>${on ? `<div class="corpo">${corpo}</div>` : ""}</div>`; };
   const R = roupaDe(P[0]), idh = esc(b.id), liso = P[0] ? P[0].cor : R[1];
-  return `<section class="abre ficha2"><div class="palco segura" style="${bloco(liso)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="lvabre" data-id="${idh}">Editar</button></div>${retrato(R[0], `<span class="namao">${cover(b, 154, 231, [liso, R[2]])}${MAO("e")}${MAO("d")}</span>`)}</div>
+  return `<section class="abre ficha2"><div class="palco segura" style="${bloco(liso)};--roupa:${R[2]}"><div class="acoes"><button class="iconbtn" data-a="back" aria-label="Voltar">${svg(UI.back)}</button><button class="btn alvo" data-a="lvabre" data-id="${idh}">Editar</button></div>${retrato(desenhoDe(P[0], b), `<span class="namao">${cover(b, 154, 231, [liso, R[2]])}${MAO("e")}${MAO("d")}</span>`)}</div>
   <div class="fala" style="${bloco(R[2])}"><h1 class="disp">${esc(b.ti)}</h1><p>${esc(b.au)}${b.dt ? ", " + esc(b.dt) : ""}</p>
   <div class="seg escura">${["Quero", "Tenho", "Lendo", "Lido"].map(x => `<button data-a="status" data-id="${idh}" data-st="${x}" aria-pressed="${x === "Tenho" ? temOf(b) : s === x}">${x}</button>`).join("")}</div>
   ${edicao ? `<p class="small">Sua edição: ${esc(edicao)}</p>` : ""}</div></section>
@@ -1105,7 +1109,7 @@ function fisicaView() {
   const resp = nq ? `<div class="resp ${M.length ? "sim" : "nao"}" role="status"><i>${svg(M.length ? UI.check : UI.x, "i")}</i><span><b>${M.length ? "Sim, você tem" : "Não, você não tem"}</b><span>${M.length ? plural(M.length, "livro", "livros") + " na estante" : `“${esc(F.q.trim())}” não está na estante`}</span></span></div>${M.length ? "" : `<button class="btn wide" style="margin-top:12px" data-a="colocar" data-q="${esc(F.q.trim())}">Colocar na estante</button>`}` : "";
   const abas = [["todos", "Todos"], ["nao", "Não lidos"], ["lidos", "Lidos"]], /* "amplo": projeto que repete livros de outros; na estante, o livro fica no projeto mais específico */
     ult = x => { const P = projsOf(x).filter(proj); return P.filter(i => !proj(i).amplo).slice(-1)[0] || P[0]; };
-  const grupos = projetos().map(p => [p.nome, p.cor, roupaDe(p)[0], M.filter(b => ult(b) === p.id)]).concat([["Sem projeto", "#CFB8FF", "base", nq ? M.filter(b => !ult(b)) : []]]).filter(x => x[3].length);
+  const grupos = projetos().map(p => [p.nome, p.cor, desenhoDe(p), M.filter(b => ult(b) === p.id)]).concat([["Sem projeto", "#CFB8FF", "base", nq ? M.filter(b => !ult(b)) : []]]).filter(x => x[3].length);
   const vaga = `<button class="vaga" data-a="colocar">${svg(UI.add, "i")}Colocar livro</button>`;
   const corpo = F.g === "junto" && M.length ? `<div class="dentro junto">${M.map(b => capaBt(b, 104, "fissel")).join("")}${!nq && F.f === "todos" ? vaga : ""}</div>` : grupos.map(([n, c, m, it]) => `<section class="faixa estante" style="${bloco(c)}"><div class="faixa-h"><h2 class="disp">${esc(n)}</h2><span>${plural(it.length, "livro", "livros")}</span></div><div class="rola">${it.map(b => capaBt(b, 122, "fissel", c)).join("")}</div>${menina(m)}</section>`).join("") || (nq ? "" : `<p class="dentro muted">${L.length ? "Nenhum livro neste filtro." : "Passe o código de barras do primeiro livro e a estante começa a encher."}</p>`);
   const b = F.sel && byId(F.sel), ed = b && ((S.est[b.id] || {}).edicao || (String(b.id).startsWith("X") ? b.ed : ""));

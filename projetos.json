@@ -88,7 +88,18 @@
     "Histórias e antologias",
     "Estudos por período"
    ],
-   "amplo": true
+   "amplo": true,
+   "epocas": {
+    "Base clássica": "ingl-elmo",
+    "Inglês antigo": "ingl-elmo",
+    "Idade Média": "ingl-elmo",
+    "Renascimento: poesia e prosa": "ingl-elmo",
+    "Renascimento: teatro": "ingl-elmo",
+    "Shakespeare": "ingl-elmo",
+    "Romance vitoriano": "ingl-cartola",
+    "Poesia e prosa vitorianas": "ingl-cartola",
+    "Virada do século (1880–1914)": "ingl-cartola"
+   }
   }
  ],
  "livros": {
