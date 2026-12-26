@@ -2,8 +2,8 @@
 // Estratégia "rede primeiro": com internet, sempre busca a versão nova (e atualiza a cópia guardada);
 // sem internet, usa a última cópia guardada. Os dados pessoais (/api/) nunca entram neste cache:
 // eles ficam no armazenamento do app (pk-cache) e as mudanças na fila (pk-fila).
-const VERSAO = "pinakes-v19";
-const ARQUIVOS = ["/", "/index.html", "/app.js", "/app.css", "/catalog.json", "/projetos.json", "/manifest.webmanifest", "/icons/favicon.svg", "/fonts/titulo.woff2", "/fonts/instrument-sans.woff2", "/img/base.svg", "/img/louro.svg", "/img/russo.svg", "/img/shake.svg", "/img/fem.svg", "/img/escr.svg", "/img/ingl.svg", "/img/ingl-elmo.svg", "/img/ingl-cartola.svg", "/img/icone.svg", "/img/icone-p.svg", "/icons/icon-192.png", "/icons/apple-touch-icon.png"];
+const VERSAO = "pinakes-v20";
+const ARQUIVOS = ["/", "/index.html", "/app.js", "/app.css", "/catalog.json", "/projetos.json", "/manifest.webmanifest", "/icons/favicon.svg", "/fonts/titulo.woff2", "/fonts/instrument-sans.woff2", "/img/base.svg", "/img/louro.svg", "/img/russo.svg", "/img/shake.svg", "/img/fem.svg", "/img/escr.svg", "/img/ingl.svg", "/img/ingl-elmo.svg", "/img/ingl-vitoriana.svg", "/img/ingl-louro.svg", "/img/ingl-renascimento.svg", "/img/ingl-peruca.svg", "/img/ingl-anos20.svg", "/img/ingl-boina.svg", "/img/ingl-fones.svg", "/img/ingl-livros.svg", "/img/icone.svg", "/img/icone-p.svg", "/icons/icon-192.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
