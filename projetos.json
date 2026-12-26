@@ -111,6 +111,106 @@
     "Histórias e antologias": "ingl-livros",
     "Estudos por período": "ingl-livros"
    }
+  },
+  {
+   "id": "latina",
+   "nome": "Literatura latino-americana",
+   "sub": "O que se lê nos cursos de literatura hispano-americana, do Popol Vuh às contemporâneas.",
+   "cor": "#0FB5A6",
+   "icone": "globo",
+   "org": "cat",
+   "catLabel": "Períodos",
+   "cats": [
+    "Povos originários e Conquista",
+    "Colônia e barroco",
+    "Independência e século XIX",
+    "Modernismo hispano-americano",
+    "Romance da terra, revolução e indigenismo",
+    "Vanguardas e poesia até 1950",
+    "Fantástico e nova narrativa (1930–1960)",
+    "Boom e anos 1960–1970",
+    "Testemunho, ditaduras e pós-boom",
+    "Poesia depois de 1950",
+    "Teatro",
+    "Contemporâneas e contemporâneos",
+    "Caribe francês e inglês",
+    "Brasil na América Latina",
+    "Como ler e criticar",
+    "Mulheres e gênero",
+    "Histórias e antologias"
+   ],
+   "amplo": true,
+   "epocas": {
+    "Povos originários e Conquista": "lat-tear",
+    "Colônia e barroco": "lat-veu",
+    "Independência e século XIX": "lat-peineta",
+    "Modernismo hispano-americano": "lat-palha",
+    "Romance da terra, revolução e indigenismo": "lat-palha",
+    "Vanguardas e poesia até 1950": "ingl-anos20",
+    "Fantástico e nova narrativa (1930–1960)": "lat",
+    "Boom e anos 1960–1970": "ingl-boina",
+    "Testemunho, ditaduras e pós-boom": "lat-lenco",
+    "Poesia depois de 1950": "lat",
+    "Teatro": "ingl-boina",
+    "Contemporâneas e contemporâneos": "ingl-fones",
+    "Caribe francês e inglês": "lat-palha",
+    "Brasil na América Latina": "lat",
+    "Como ler e criticar": "ingl-livros",
+    "Mulheres e gênero": "ingl-livros",
+    "Histórias e antologias": "ingl-livros"
+   }
+  },
+  {
+   "id": "brasileira",
+   "nome": "Literatura brasileira",
+   "sub": "O que se lê em Letras e nos vestibulares, da Carta de Caminha às contemporâneas.",
+   "cor": "#B6E34B",
+   "icone": "casa",
+   "org": "cat",
+   "catLabel": "Períodos",
+   "cats": [
+    "Colônia e barroco",
+    "Arcadismo",
+    "Romantismo",
+    "Realismo e naturalismo",
+    "Parnasianismo e simbolismo",
+    "Pré-modernismo",
+    "Modernismo de 1922",
+    "Romance de 1930 e regionalismo",
+    "Poesia de 1930 a 1960",
+    "Geração de 1945 e depois",
+    "Teatro",
+    "Ditadura e prosa de 1960 a 1990",
+    "Poesia depois de 1950",
+    "Contemporâneos",
+    "Literatura indígena",
+    "Interpretações do Brasil",
+    "Como ler e criticar",
+    "Mulheres e escrita",
+    "Histórias e antologias"
+   ],
+   "amplo": true,
+   "epocas": {
+    "Colônia e barroco": "bra-renda",
+    "Arcadismo": "bra-peruca",
+    "Romantismo": "bra-camelia",
+    "Realismo e naturalismo": "bra-vitoriana",
+    "Parnasianismo e simbolismo": "bra-vitoriana",
+    "Pré-modernismo": "bra-palheta",
+    "Modernismo de 1922": "bra",
+    "Romance de 1930 e regionalismo": "bra-couro",
+    "Poesia de 1930 a 1960": "bra",
+    "Geração de 1945 e depois": "bra-camelia",
+    "Teatro": "bra",
+    "Ditadura e prosa de 1960 a 1990": "bra-faixa",
+    "Poesia depois de 1950": "bra-faixa",
+    "Contemporâneos": "bra-fones",
+    "Literatura indígena": "bra-tear",
+    "Interpretações do Brasil": "bra-livros",
+    "Como ler e criticar": "bra-livros",
+    "Mulheres e escrita": "bra-livros",
+    "Histórias e antologias": "bra-livros"
+   }
   }
  ],
  "livros": {
@@ -801,6 +901,240 @@
    ],
    "trp": {
     "inglesa": "Idade Média"
+   }
+  },
+  "FE050": {
+   "projs": [
+    "feminismo",
+    "brasileira"
+   ],
+   "trp": {
+    "brasileira": "Romantismo"
+   },
+   "tpp": {
+    "brasileira": "F"
+   }
+  },
+  "FE097": {
+   "projs": [
+    "feminismo",
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "brasileira": "Geração de 1945 e depois",
+    "latina": "Brasil na América Latina"
+   },
+   "tpp": {
+    "brasileira": "F",
+    "latina": "F"
+   }
+  },
+  "FE053": {
+   "projs": [
+    "feminismo",
+    "brasileira"
+   ],
+   "trp": {
+    "brasileira": "Mulheres e escrita"
+   },
+   "tpp": {
+    "brasileira": "E"
+   }
+  },
+  "LI187": {
+   "projs": [
+    "inglesa",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Caribe francês e inglês"
+   },
+   "tpp": {
+    "latina": "F"
+   }
+  },
+  "LI194": {
+   "projs": [
+    "inglesa",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Caribe francês e inglês"
+   },
+   "tpp": {
+    "latina": "F"
+   }
+  },
+  "FE054": {
+   "projs": [
+    "feminismo",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Mulheres e gênero"
+   },
+   "tpp": {
+    "latina": "E"
+   }
+  },
+  "FE055": {
+   "projs": [
+    "feminismo",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Mulheres e gênero"
+   },
+   "tpp": {
+    "latina": "E"
+   }
+  },
+  "FE056": {
+   "projs": [
+    "feminismo",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Mulheres e gênero"
+   },
+   "tpp": {
+    "latina": "E"
+   }
+  },
+  "FE057": {
+   "projs": [
+    "feminismo",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Mulheres e gênero"
+   },
+   "tpp": {
+    "latina": "E"
+   }
+  },
+  "FE059": {
+   "projs": [
+    "feminismo",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Mulheres e gênero"
+   },
+   "tpp": {
+    "latina": "E"
+   }
+  },
+  "FE090": {
+   "projs": [
+    "feminismo",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Mulheres e gênero"
+   },
+   "tpp": {
+    "latina": "E"
+   }
+  },
+  "LB019": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB036": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB060": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB073": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB122": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB123": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB126": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB191": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB196": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB229": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
+   }
+  },
+  "LB244": {
+   "projs": [
+    "brasileira",
+    "latina"
+   ],
+   "trp": {
+    "latina": "Brasil na América Latina"
    }
   }
  }
