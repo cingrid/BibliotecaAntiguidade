@@ -44,7 +44,7 @@ const logo = size => `<img class="logo" src="/img/${size < 60 ? "icone-p" : "ico
 const tinta = c => { const l = [1, 3, 5].map(i => { const v = parseInt(String(c).slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), y = .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; return 1.05 / (y + .05) >= 4.4 ? "#FFFFFF" : "#1F0B3D"; };
 const vc = c => "--c:" + esc(c) + ";--cf:" + tinta(c);
 /* Roupa da menina em cada projeto: desenho, cor de fundo e cor da roupa (que continua na seção de baixo). */
-const ROUPA = { antiguidade: ["louro", "#CFB8FF", "#FFFFFF"], shakespeare: ["shake", "#1A7A62", "#1F0B3D"], feminismo: ["fem", "#6D3DF2", "#FFB81C"], escritoras: ["escr", "#FF4B2B", "#6D3DF2"], russos: ["russo", "#FFB81C", "#6D3DF2"] };
+const ROUPA = { antiguidade: ["louro", "#CFB8FF", "#FFFFFF"], shakespeare: ["shake", "#1A7A62", "#1F0B3D"], feminismo: ["fem", "#6D3DF2", "#FFB81C"], escritoras: ["escr", "#FF4B2B", "#6D3DF2"], russos: ["russo", "#FFB81C", "#6D3DF2"], inglesa: ["ingl", "#2F6BFF", "#FF4B2B"] };
 const roupaDe = p => !p ? ["base", "#6D3DF2", "#FFB81C"] : ROUPA[p.id] || (/russ/i.test(p.nome || "") ? ROUPA.russos : ["base", p.cor, String(p.cor).toUpperCase() === "#FFB81C" ? "#6D3DF2" : "#FFB81C"]);
 const menina = (qual, cls = "") => `<img class="menina ${cls}" src="/img/${qual}.svg" alt="" width="520" height="510">`;
 
@@ -1103,7 +1103,8 @@ function fisicaView() {
   const acha = b => { const x = norm([b.ti, b.au, b.ed, (S.est[b.id] || {}).edicao, (S.est[b.id] || {}).isbn, b.isbn].join(" ")); return nq.split(/\s+/).every(w => x.includes(w)); };
   const M = nq ? E.filter(acha) : L.filter(b => F.f === "todos" || (stOf(b) === "Lido") === (F.f === "lidos"));
   const resp = nq ? `<div class="resp ${M.length ? "sim" : "nao"}" role="status"><i>${svg(M.length ? UI.check : UI.x, "i")}</i><span><b>${M.length ? "Sim, você tem" : "Não, você não tem"}</b><span>${M.length ? plural(M.length, "livro", "livros") + " na estante" : `“${esc(F.q.trim())}” não está na estante`}</span></span></div>${M.length ? "" : `<button class="btn wide" style="margin-top:12px" data-a="colocar" data-q="${esc(F.q.trim())}">Colocar na estante</button>`}` : "";
-  const abas = [["todos", "Todos"], ["nao", "Não lidos"], ["lidos", "Lidos"]], ult = x => projsOf(x).filter(proj).slice(-1)[0];
+  const abas = [["todos", "Todos"], ["nao", "Não lidos"], ["lidos", "Lidos"]], /* "amplo": projeto que repete livros de outros; na estante, o livro fica no projeto mais específico */
+    ult = x => { const P = projsOf(x).filter(proj); return P.filter(i => !proj(i).amplo).slice(-1)[0] || P[0]; };
   const grupos = projetos().map(p => [p.nome, p.cor, roupaDe(p)[0], M.filter(b => ult(b) === p.id)]).concat([["Sem projeto", "#CFB8FF", "base", nq ? M.filter(b => !ult(b)) : []]]).filter(x => x[3].length);
   const vaga = `<button class="vaga" data-a="colocar">${svg(UI.add, "i")}Colocar livro</button>`;
   const corpo = F.g === "junto" && M.length ? `<div class="dentro junto">${M.map(b => capaBt(b, 104, "fissel")).join("")}${!nq && F.f === "todos" ? vaga : ""}</div>` : grupos.map(([n, c, m, it]) => `<section class="faixa estante" style="${bloco(c)}"><div class="faixa-h"><h2 class="disp">${esc(n)}</h2><span>${plural(it.length, "livro", "livros")}</span></div><div class="rola">${it.map(b => capaBt(b, 122, "fissel", c)).join("")}</div>${menina(m)}</section>`).join("") || (nq ? "" : `<p class="dentro muted">${L.length ? "Nenhum livro neste filtro." : "Passe o código de barras do primeiro livro e a estante começa a encher."}</p>`);

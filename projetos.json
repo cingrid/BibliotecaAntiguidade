@@ -57,6 +57,38 @@
     "Ficção",
     "Memória e autobiografia"
    ]
+  },
+  {
+   "id": "inglesa",
+   "nome": "Literatura inglesa",
+   "sub": "O que se lê em Cambridge, em Oxford e em Letras-Inglês, de Beowulf aos contemporâneos.",
+   "cor": "#2F6BFF",
+   "icone": "livro",
+   "org": "cat",
+   "catLabel": "Períodos",
+   "cats": [
+    "Base clássica",
+    "Inglês antigo",
+    "Idade Média",
+    "Renascimento: poesia e prosa",
+    "Renascimento: teatro",
+    "Shakespeare",
+    "Restauração e século XVIII",
+    "Romantismo",
+    "Romance vitoriano",
+    "Poesia e prosa vitorianas",
+    "Virada do século (1880–1914)",
+    "Modernismo",
+    "Entre guerras e pós-guerra",
+    "Teatro moderno",
+    "Poesia depois de 1930",
+    "Contemporâneos",
+    "Pós-coloniais",
+    "Como ler e criticar",
+    "Histórias e antologias",
+    "Estudos por período"
+   ],
+   "amplo": true
   }
  ],
  "livros": {
@@ -72,37 +104,57 @@
   "R02": {
    "projs": [
     "antiguidade",
-    "shakespeare"
+    "shakespeare",
+    "inglesa"
    ],
    "trp": {
-    "shakespeare": "Tragédias"
+    "shakespeare": "Tragédias",
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
    }
   },
   "R03": {
    "projs": [
     "antiguidade",
-    "shakespeare"
+    "shakespeare",
+    "inglesa"
    ],
    "trp": {
-    "shakespeare": "Tragédias"
+    "shakespeare": "Tragédias",
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
    }
   },
   "R04": {
    "projs": [
     "antiguidade",
-    "shakespeare"
+    "shakespeare",
+    "inglesa"
    ],
    "trp": {
-    "shakespeare": "Tragédias"
+    "shakespeare": "Tragédias",
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
    }
   },
   "R05": {
    "projs": [
     "antiguidade",
-    "shakespeare"
+    "shakespeare",
+    "inglesa"
    ],
    "trp": {
-    "shakespeare": "Comédias"
+    "shakespeare": "Comédias",
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
    }
   },
   "RU101": {
@@ -187,6 +239,528 @@
    },
    "tpp": {
     "feminismo": "L"
+   }
+  },
+  "B02": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Base clássica"
+   }
+  },
+  "J03": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Base clássica"
+   }
+  },
+  "J11": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Base clássica"
+   }
+  },
+  "C07": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Base clássica"
+   }
+  },
+  "F21": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Base clássica"
+   }
+  },
+  "M08": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Inglês antigo"
+   }
+  },
+  "FE002": {
+   "projs": [
+    "feminismo",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Restauração e século XVIII"
+   }
+  },
+  "FE003": {
+   "projs": [
+    "feminismo",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Restauração e século XVIII"
+   }
+  },
+  "FE004": {
+   "projs": [
+    "feminismo",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Modernismo"
+   }
+  },
+  "H080": {
+   "projs": [
+    "antiguidade",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Como ler e criticar"
+   }
+  },
+  "S01": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S02": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S03": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S04": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S05": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S06": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S07": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S08": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S09": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S10": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S11": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S12": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S13": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S14": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S15": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S16": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S17": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S18": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S19": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S20": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S21": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S22": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S23": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S24": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S25": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S26": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S27": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S28": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S29": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S30": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S31": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S32": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S33": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S34": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S35": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
+   }
+  },
+  "S36": {
+   "projs": [
+    "shakespeare",
+    "inglesa"
+   ],
+   "trp": {
+    "inglesa": "Shakespeare"
+   },
+   "tpp": {
+    "inglesa": "F"
    }
   }
  }

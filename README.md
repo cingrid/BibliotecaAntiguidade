@@ -1,6 +1,6 @@
 # Pinakes
 
-Biblioteca pessoal organizada em projetos de leitura (Antiguidade, Escritoras, Shakespeare e os que forem criados no app).
+Biblioteca pessoal organizada em projetos de leitura (Antiguidade, Escritoras, Shakespeare, Feminismo, Literatura inglesa e os que forem criados no app).
 Feito para o celular primeiro, com layout próprio para o computador (menu lateral a partir de 960 px).
 
 ## Estrutura
