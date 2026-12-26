@@ -90,15 +90,26 @@
    ],
    "amplo": true,
    "epocas": {
-    "Base clássica": "ingl-elmo",
+    "Base clássica": "ingl-louro",
     "Inglês antigo": "ingl-elmo",
     "Idade Média": "ingl-elmo",
-    "Renascimento: poesia e prosa": "ingl-elmo",
-    "Renascimento: teatro": "ingl-elmo",
-    "Shakespeare": "ingl-elmo",
-    "Romance vitoriano": "ingl-cartola",
-    "Poesia e prosa vitorianas": "ingl-cartola",
-    "Virada do século (1880–1914)": "ingl-cartola"
+    "Renascimento: poesia e prosa": "ingl-renascimento",
+    "Renascimento: teatro": "ingl-renascimento",
+    "Shakespeare": "ingl-renascimento",
+    "Restauração e século XVIII": "ingl-peruca",
+    "Romantismo": "ingl",
+    "Romance vitoriano": "ingl-vitoriana",
+    "Poesia e prosa vitorianas": "ingl-vitoriana",
+    "Virada do século (1880–1914)": "ingl-vitoriana",
+    "Modernismo": "ingl-anos20",
+    "Entre guerras e pós-guerra": "ingl-anos20",
+    "Teatro moderno": "ingl-boina",
+    "Poesia depois de 1930": "ingl-boina",
+    "Contemporâneos": "ingl-fones",
+    "Pós-coloniais": "ingl-fones",
+    "Como ler e criticar": "ingl-livros",
+    "Histórias e antologias": "ingl-livros",
+    "Estudos por período": "ingl-livros"
    }
   }
  ],
